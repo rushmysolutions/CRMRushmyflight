@@ -109,6 +109,11 @@
                 var date = new DateOnly(month.Year, month.Month, dayNum);
                 byDate.TryGetValue(date, out var cell);
                 var status = cell?.Status;
+                    var dayTitle = cell?.IsWeekend == true && string.IsNullOrEmpty(status)
+        ? $"{date:dddd, dd MMM yyyy} - Week Off"
+        : cell?.IsHoliday == true && string.IsNullOrEmpty(status)
+            ? $"{date:dddd, dd MMM yyyy} - Holiday"
+            : $"{date:dddd, dd MMM yyyy}";
                 var isFuture = date > today;
                 var isSelected = date == mark.AttendanceDate;
                 var isToday = date == today;
@@ -127,7 +132,7 @@
 
                 if (canClick)
                 {
-                    <a class="att-cal-cell day @statusClass @(isSelected ? "selected" : "") @(isToday ? "is-today" : "")"
+                        <a class="att-cal-cell day @statusClass @(isSelected ? "selected" : "") @(isToday ? "is-today" : "")" title="@dayTitle"
                        href="@href">
                         <span class="day-num">@dayNum</span>
                         <span class="day-status">@StatusShort(status, cell?.IsHoliday == true, cell?.IsWeekend == true)</span>
@@ -135,7 +140,7 @@
                 }
                 else
                 {
-                    <div class="att-cal-cell day disabled @statusClass @(isToday ? "is-today" : "")">
+                        <div class="att-cal-cell day disabled @statusClass @(isToday ? "is-today" : "")" title="@dayTitle">
                         <span class="day-num">@dayNum</span>
                         <span class="day-status">@StatusShort(status, cell?.IsHoliday == true, cell?.IsWeekend == true)</span>
                     </div>
@@ -391,7 +396,7 @@
         }
 
         if (isHoliday) return "Hol";
-        if (isWeekend) return "";
+        if (isWeekend) return "WO";
         return "";
     }
 }

@@ -1,5 +1,7 @@
+using ClosedXML.Excel;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RushMyBookings.Crm.Entities.Attendance;
 using RushMyBookings.Crm.Helpers;
 using RushMyBookings.Crm.Services;
 using RushMyBookings.Crm.ViewModels.Attendance;
@@ -52,7 +54,7 @@ public class AttendanceReportsController(IAttendanceService attendance) : Contro
     }
 
     [HttpGet]
-    public async Task<IActionResult> Monthly(int? year, int? month, int? employeeId, string? q)
+    public async Task<IActionResult> Monthly(int? year, int? month, int? teamId, int? employeeId, string? q)
     {
         var denied = RequireAttendanceEmployee();
         if (denied is not null)
@@ -65,6 +67,7 @@ public class AttendanceReportsController(IAttendanceService attendance) : Contro
         var canViewAll = AttendanceAccess.CanViewAll(User);
         var canViewTeam = AttendanceAccess.CanViewTeam(User);
         var (y, m) = AttendancePeriodHelper.Clamp(year, month);
+        var Teams = canViewAll? await attendance.GetTeamsAsync(): [];
 
         // Employee without team/all rights can only see self
         if (!canViewAll && !canViewTeam)
@@ -79,7 +82,7 @@ public class AttendanceReportsController(IAttendanceService attendance) : Contro
         }
 
         var rows = await attendance.GetMonthlySummariesAsync(
-            y, m, employeeId, viewerId, canViewAll, canViewTeam, viewerRole, q);
+            y, m, employeeId, viewerId, canViewAll, canViewTeam, viewerRole, teamId, q);
 
         var vm = new MonthlyReportViewModel
         {
@@ -89,6 +92,7 @@ public class AttendanceReportsController(IAttendanceService attendance) : Contro
             Search = q?.Trim(),
             Employees = employeeOptions,
             Rows = rows,
+            Teams = Teams,
             DayNumbers = Enumerable.Range(1, DateTime.DaysInMonth(y, m)).ToList(),
             CanCloseMonth = AttendanceAccess.CanCloseMonth(User)
         };
@@ -98,6 +102,179 @@ public class AttendanceReportsController(IAttendanceService attendance) : Contro
         ViewData["ActiveNav"] = "attendance-reports";
         return View(vm);
     }
+
+
+
+    [HttpGet]
+    public async Task<IActionResult> ExportMonthlyExcel(int year, int month, int? teamId, string? q)
+    {
+        var denied = RequireAttendanceEmployee();
+        if (denied is not null)
+            return denied;
+
+        var viewerId = AttendanceAccess.GetEmployeeId(User)!.Value;
+        var viewerRole = AttendanceAccess.GetAttendanceRole(User);
+        var canViewAll = AttendanceAccess.CanViewAll(User);
+        var canViewTeam = AttendanceAccess.CanViewTeam(User);
+
+        var (y, m) = AttendancePeriodHelper.Clamp(year, month);
+
+        // Export all employees visible to the current user.
+        // Do not pass employeeId, so the employee dropdown
+        // does not restrict the Excel export to one employee.
+        var rows = await attendance.GetMonthlySummariesAsync(
+            y,
+            m,
+            null,
+            viewerId,
+            canViewAll,
+            canViewTeam,
+            viewerRole,
+                teamId,
+            null
+
+        );
+
+        using var workbook = new XLWorkbook();
+
+        // =========================================
+        // SHEET 1: MONTHLY SUMMARY
+        // =========================================
+        var summary = workbook.Worksheets.Add("Monthly Summary");
+
+        string[] headers =
+        {
+        "Employee Code",
+        "Employee Name",
+        "Team",
+        "Working Days",
+        "Present",
+        "Absent",
+        "Half Day",
+        "Leave",
+        "WFH",
+        "Week Off",
+        "Holidays",
+        "Total Hours",
+        "Attendance %",
+        "Status"
+    };
+
+        for (int i = 0; i < headers.Length; i++)
+            summary.Cell(1, i + 1).Value = headers[i];
+
+        var header = summary.Range(1, 1, 1, headers.Length);
+        header.Style.Font.Bold = true;
+        header.Style.Fill.BackgroundColor = XLColor.DarkBlue;
+        header.Style.Font.FontColor = XLColor.White;
+        header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+        int rowNo = 2;
+
+        foreach (var emp in rows)
+        {
+            var weekOffs = emp.Days.Count(d => d.IsWeekend);
+            var holidays = emp.Days.Count(d => d.IsHoliday);
+
+            summary.Cell(rowNo, 1).Value = emp.EmpCode;
+            summary.Cell(rowNo, 2).Value = emp.FullName;
+            summary.Cell(rowNo, 3).Value = emp.TeamName ?? "-";
+            summary.Cell(rowNo, 4).Value = emp.WorkingDaysInMonth;
+            summary.Cell(rowNo, 5).Value = emp.PresentDays;
+            summary.Cell(rowNo, 6).Value = emp.AbsentDays;
+            summary.Cell(rowNo, 7).Value = emp.HalfDays;
+            summary.Cell(rowNo, 8).Value = emp.LeaveDays;
+            summary.Cell(rowNo, 9).Value = emp.WfhDays;
+            summary.Cell(rowNo, 10).Value = weekOffs;
+            summary.Cell(rowNo, 11).Value = holidays;
+            summary.Cell(rowNo, 12).Value = emp.WorkHoursDisplay;
+            summary.Cell(rowNo, 13).Value = emp.AttendancePercent;
+            summary.Cell(rowNo, 14).Value = emp.Status.ToString();
+
+            rowNo++;
+        }
+
+        summary.Column(13).Style.NumberFormat.Format = "0.00";
+        summary.Columns().AdjustToContents();
+        summary.SheetView.FreezeRows(1);
+        summary.RangeUsed()?.SetAutoFilter();
+
+        // =========================================
+        // SHEET 2: DAILY ATTENDANCE
+        // =========================================
+        var daily = workbook.Worksheets.Add("Daily Attendance");
+
+        daily.Cell(1, 1).Value = "Employee Code";
+        daily.Cell(1, 2).Value = "Employee Name";
+        daily.Cell(1, 3).Value = "Team";
+
+        int daysInMonth = DateTime.DaysInMonth(y, m);
+
+        for (int day = 1; day <= daysInMonth; day++)
+        {
+            var date = new DateOnly(y, m, day);
+            daily.Cell(1, day + 3).Value =
+                date.ToString("dd MMM (ddd)");
+        }
+
+        var dailyHeader = daily.Range(1, 1, 1, daysInMonth + 3);
+        dailyHeader.Style.Font.Bold = true;
+        dailyHeader.Style.Fill.BackgroundColor = XLColor.DarkBlue;
+        dailyHeader.Style.Font.FontColor = XLColor.White;
+        dailyHeader.Style.Alignment.Horizontal =
+            XLAlignmentHorizontalValues.Center;
+
+        rowNo = 2;
+
+        foreach (var emp in rows)
+        {
+            daily.Cell(rowNo, 1).Value = emp.EmpCode;
+            daily.Cell(rowNo, 2).Value = emp.FullName;
+            daily.Cell(rowNo, 3).Value = emp.TeamName ?? "-";
+
+            foreach (var cell in emp.Days)
+            {
+                string status;
+
+                if (cell.MissingOptOut)
+                    status = "Half Day (Missed Opt-out)";
+                else if (!string.IsNullOrEmpty(cell.Status))
+                    status = cell.Status == "HalfDay"
+                        ? "Half Day"
+                        : cell.Status;
+                else if (cell.IsWeekend)
+                    status = "Week Off";
+                else if (cell.IsHoliday)
+                    status = "Public Holiday";
+                else
+                    status = "Not Marked";
+
+                daily.Cell(rowNo, cell.Day + 3).Value = status;
+            }
+
+            rowNo++;
+        }
+
+        daily.Columns().AdjustToContents();
+        daily.SheetView.FreezeRows(1);
+        daily.SheetView.FreezeColumns(3);
+        daily.RangeUsed()?.SetAutoFilter();
+
+        // =========================================
+        // DOWNLOAD EXCEL
+        // =========================================
+        using var stream = new MemoryStream();
+        workbook.SaveAs(stream);
+
+        var fileName = $"Attendance_{y}_{m:D2}.xlsx";
+
+        return File(
+            stream.ToArray(),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            fileName
+        );
+    }
+
 
     [HttpGet]
     public IActionResult CloseMonth()

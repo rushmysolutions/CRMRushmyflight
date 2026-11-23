@@ -15,7 +15,7 @@
     var mcoOptions = BookingStatusHelper.McoOptionsFor(
         restricted, Model.McoStatus?.ToString());
 
-    // Confirmed 
+    // Confirmed
     var ticketConfirmedValue = ticketOptions
         .FirstOrDefault(x => x.Label.Equals("Confirmed",
             StringComparison.OrdinalIgnoreCase))?.Value;
@@ -39,6 +39,18 @@
 }
 <link href="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.snow.css" rel="stylesheet" />
 <style>
+    .input-validation-error {
+        border: 1px solid #c62828 !important;
+        background: #fff5f5 !important;
+    }
+
+    .field-validation-error {
+        display: block;
+        color: #c62828;
+        font-size: 12px;
+        margin-top: 4px;
+    }
+
     .pnr-source {
         display: none;
     }
@@ -155,10 +167,12 @@
                         <option value="@t.Id">@t.Name</option>
                     }
                 </select>
+                <span asp-validation-for="BookingType" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="ReferenceNo">Booking Reference No</label>
                 <input asp-for="ReferenceNo" class="ref-readonly" readonly />
+                <span asp-validation-for="ReferenceNo" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="BookingLang">Language</label>
@@ -170,6 +184,7 @@
             <div class="form-field span-2">
                 <label asp-for="CustomEmailSubject">Custom Email Subject</label>
                 <input asp-for="CustomEmailSubject" />
+                <span asp-validation-for="CustomEmailSubject" class="field-validation-error"></span>
             </div>
         </div>
     </section>
@@ -183,15 +198,18 @@
             <div id="pnr-editor" class="pnr-editor"></div>
             <textarea asp-for="FlightPnr" class="pnr-source" rows="5" placeholder="Paste PNR data here..."></textarea>
             <small id="pnr-status" class="pnr-status"></small>
+            <span asp-validation-for="FlightPnr" class="field-validation-error"></span>
         </div>
         <div class="form-grid">
             <div class="form-field">
                 <label asp-for="TravelDate">Traveling Date</label>
                 <input asp-for="TravelDate" type="date" />
+                <span asp-validation-for="TravelDate" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="ReturnDate">Returning Date</label>
                 <input asp-for="ReturnDate" type="date" />
+                <span asp-validation-for="ReturnDate" class="field-validation-error"></span>
             </div>
             @*  <div class="form-field">
                 <label asp-for="Tfn">TFN</label>
@@ -215,6 +233,7 @@
                         <option value="@Model.Tfn">@Model.Tfn (In-Active)</option>
                     }
                 </select>
+                <span asp-validation-for="Tfn" class="field-validation-error"></span>
             </div>
         </div>
         <div class="form-field attachment-field">
@@ -252,15 +271,22 @@
                                 <span class="pax-no">@(i + 1)</span>
                                 <input type="hidden" data-field="PassId" name="Passengers[@i].PassId" value="@p.PassId" />
                             </td>
-                            <td><input data-field="FirstName" name="Passengers[@i].FirstName" value="@p.FirstName" /></td>
+                            <td>
+                                <input data-field="FirstName" name="Passengers[@i].FirstName" value="@p.FirstName" />
+                                <span asp-validation-for="Passengers[@i].FirstName" class="field-validation-error"></span>
+                            </td>
                             <td><input data-field="MiddleName" name="Passengers[@i].MiddleName" value="@p.MiddleName" /></td>
-                            <td><input data-field="LastName" name="Passengers[@i].LastName" value="@p.LastName" /></td>
+                            <td>
+                                <input data-field="LastName" name="Passengers[@i].LastName" value="@p.LastName" />
+                                <span asp-validation-for="Passengers[@i].LastName" class="field-validation-error"></span>
+                            </td>
                             <td>
                                 <select data-field="Gender" name="Passengers[@i].Gender">
                                     <option value="">- Select -</option>
                                     <option value="M" selected="@(p.Gender == "M")">Male</option>
                                     <option value="F" selected="@(p.Gender == "F")">Female</option>
                                 </select>
+                                <span asp-validation-for="Passengers[@i].Gender" class="field-validation-error"></span>
                             </td>
                             <td>
                                 <div class="dob-row">
@@ -286,8 +312,14 @@
                                         }
                                     </select>
                                 </div>
+                                <span asp-validation-for="Passengers[@i].DobDay" class="field-validation-error"></span>
+                                <span asp-validation-for="Passengers[@i].DobMonth" class="field-validation-error"></span>
+                                <span asp-validation-for="Passengers[@i].DobYear" class="field-validation-error"></span>
                             </td>
-                            <td><input data-field="TicketNo" name="Passengers[@i].TicketNo" value="@p.TicketNo" /></td>
+                            <td>
+                                <input data-field="TicketNo" name="Passengers[@i].TicketNo" value="@p.TicketNo" />
+                                <span asp-validation-for="Passengers[@i].TicketNo" class="field-validation-error"></span>
+                            </td>
                             <td><button type="button" class="btn btn-sm remove-passenger">Remove</button></td>
                         </tr>
                     }
@@ -302,6 +334,7 @@
             <div class="form-field">
                 <label asp-for="CardHolderName">Card Holder Name</label>
                 <input asp-for="CardHolderName" />
+                <span asp-validation-for="CardHolderName" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="CardType">Card Type</label>
@@ -312,6 +345,7 @@
                     <option value="3">American Express</option>
                     <option value="4">Discover</option>
                 </select>
+                <span asp-validation-for="CardType" class="field-validation-error"></span>
             </div>
             @* <div class="form-field span-2">
                 <label>Card No</label>
@@ -323,7 +357,7 @@
                 {
                     <input asp-for="CardNumber" placeholder="xxxx-xxxx-xxxx-xxxx" />
                     <small class="field-hint">Card number format: xxxx-xxxx-xxxx-xxxx</small>
-                } 
+                }
             </div> *@
 
             <div class="form-field span-2">
@@ -351,18 +385,20 @@
                 else
                 {
                     <input asp-for="CardNumber"
-                           placeholder="xxxx-xxxx-xxxx-xxxx" />
+                           placeholder="xxxx-xxxx-xxxx-xxxx" oninput="this.value = this.value.replace(/[^0-9\- ]/g, '');" />
 
                     <small class="field-hint">
                         Card number format: xxxx-xxxx-xxxx-xxxx
                     </small>
                 }
+                <span asp-validation-for="CardNumber" class="field-validation-error"></span>
             </div>
 
 
             <div class="form-field">
                 <label asp-for="ExpiryDate">Expiration Date</label>
                 <input asp-for="ExpiryDate" placeholder="MM/YY" maxlength="5" />
+                <span asp-validation-for="ExpiryDate" class="field-validation-error"></span>
             </div>
             @* <div class="form-field">
                 <label asp-for="Cvv">CVV</label>
@@ -386,6 +422,7 @@
                 {
                     <input asp-for="Cvv" maxlength="4" />
                 }
+                <span asp-validation-for="Cvv" class="field-validation-error"></span>
             </div>
 
 
@@ -424,6 +461,7 @@
                 {
                     <input asp-for="InboundPhone" />
                 }
+                <span asp-validation-for="InboundPhone" class="field-validation-error"></span>
             </div>
 
 
@@ -456,6 +494,7 @@
                 {
                     <input asp-for="BillingPhone" />
                 }
+                <span asp-validation-for="BillingPhone" class="field-validation-error"></span>
             </div>
             @*  <div class="form-field span-2">
                 <label>Email ID</label>
@@ -493,15 +532,18 @@
                            type="email"
                            placeholder="Comma separated email ID" />
                 }
+                <span asp-validation-for="Email" class="field-validation-error"></span>
             </div>
 
             <div class="form-field span-2">
                 <label asp-for="BillingAddress">Billing Address</label>
                 <textarea asp-for="BillingAddress" rows="3"></textarea>
+                <span asp-validation-for="BillingAddress" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="ZipCode">Zip Code</label>
                 <input asp-for="ZipCode" />
+                <span asp-validation-for="ZipCode" class="field-validation-error"></span>
             </div>
         </div>
     </section>
@@ -512,6 +554,7 @@
             <div class="form-field">
                 <label asp-for="AirlineConfirmation">Airline Confirmation</label>
                 <input asp-for="AirlineConfirmation" />
+                <span asp-validation-for="AirlineConfirmation" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="TicketStatus">Ticket Status</label>
@@ -521,6 +564,7 @@
                         <option value="@o.Value">@o.Label</option>
                     }
                 </select>
+                <span asp-validation-for="TicketStatus" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="ClassType">Class of Booking</label>
@@ -531,6 +575,7 @@
                     <option value="Business">Business</option>
                     <option value="First">First</option>
                 </select>
+                <span asp-validation-for="ClassType" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="Supplier">Supplier</label>
@@ -540,6 +585,7 @@
                     <option value="Inhouse">Inhouse</option>
                     <option value="GDS">GDS</option>
                 </select>
+                <span asp-validation-for="Supplier" class="field-validation-error"></span>
             </div>
         </div>
     </section>
@@ -552,16 +598,19 @@
                 <input asp-for="TicketCost"
                        placeholder="Comma separated values"
                        readonly="@isFinancialFieldsLocked" />
-               @*  <input asp-for="TicketCost" placeholder="Comma separated values" /> *@
+                @*  <input asp-for="TicketCost" placeholder="Comma separated values" /> *@
+                <span asp-validation-for="TicketCost" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="AirlineName">Airline Name</label>
                 <input asp-for="AirlineName" placeholder="Comma separated values" />
+                <span asp-validation-for="AirlineName" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="McoAmount">MCO</label>
                 <input asp-for="McoAmount"
                        readonly="@isFinancialFieldsLocked" />
+                <span asp-validation-for="McoAmount" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="TotalAmount">Total</label>
@@ -578,6 +627,7 @@
                     <option value="no">No</option>
                     <option value="yes">Yes</option>
                 </select>
+                <span asp-validation-for="SplitCharges" class="field-validation-error"></span>
             </div>
             @* <div class="form-field">
                 <label asp-for="McoSupplier">MCO Supplier &amp; Mail From</label>
@@ -612,6 +662,7 @@
                         <option value="@Model.McoSupplier">@Model.McoSupplier (Not found)</option>
                     }
                 </select>
+                <span asp-validation-for="McoSupplier" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="McoStatus">MCO Status</label>
@@ -621,6 +672,7 @@
                         <option value="@o.Value">@o.Label</option>
                     }
                 </select>
+                <span asp-validation-for="McoStatus" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="PartialRefund">Partial Refund</label>
@@ -629,7 +681,7 @@
             </div>
             <div class="form-field">
                 <label asp-for="NetMco">Net MCO</label>
-               @*  <input asp-for="NetMco" class="ref-readonly" readonly tabindex="-1" /> *@
+                @*  <input asp-for="NetMco" class="ref-readonly" readonly tabindex="-1" /> *@
                 <input asp-for="NetMco"
                        class="ref-readonly"
                        readonly
@@ -644,6 +696,7 @@
                     <option value="CAD">CAD</option>
                     <option value="GBP">GBP</option>
                 </select>
+                <span asp-validation-for="Currency" class="field-validation-error"></span>
             </div>
         </div>
     </section>
@@ -654,6 +707,7 @@
             <div class="form-field span-2">
                 <label asp-for="PaymentUrl">Payment URL</label>
                 <textarea asp-for="PaymentUrl" rows="3" placeholder="Paste payment URL here..."></textarea>
+                <span asp-validation-for="PaymentUrl" class="field-validation-error"></span>
             </div>
             <div class="form-field">
                 <label asp-for="PaymentMode">Payment Mode</label>
@@ -661,6 +715,7 @@
                     <option value="manual">Manual</option>
                     <option value="online">Online</option>
                 </select>
+                <span asp-validation-for="PaymentMode" class="field-validation-error"></span>
             </div>
         </div>
     </section>
@@ -713,7 +768,8 @@
         </section>
     }
 
-   
+
+
 
 
     <section class="form-section">
@@ -721,6 +777,7 @@
         <div class="form-field">
             <label asp-for="Comment">Comments</label>
             <textarea asp-for="Comment" rows="3"></textarea>
+            <span asp-validation-for="Comment" class="field-validation-error"></span>
         </div>
     </section>
 
@@ -816,30 +873,18 @@
             });
         })();
     </script>
-    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tinymce@7/tinymce.min.js" referrerpolicy="origin"></script>
     <script>
         (function() {
             const source = document.getElementById('FlightPnr');
-            const holder = document.getElementById('pnr-editor');
             const status = document.getElementById('pnr-status');
             const form = source ? source.closest('form') : null;
-            if (!source || !holder || !form) return;
-
-            // If the CDN fails, fall back to the plain textarea
-            if (typeof Quill === 'undefined') {
-                source.classList.remove('pnr-source');
-                holder.remove();
-                return;
-            }
+            if (!source || !form || typeof tinymce === 'undefined') return;
 
             // flight_info is a MySQL TEXT column: max 65,535 bytes. Keep a small margin.
             const MAX_BYTES = 65000;
-            const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
             const uploadUrl = '@Url.Action("UploadEditorImage")';
             const tokenInput = form.querySelector('input[name="__RequestVerificationToken"]');
-            let pendingUploads = 0;
-            let userChanged = false;
-            const inFlight = new Set();
 
             function byteLength(text) {
                 return new TextEncoder().encode(text).length;
@@ -850,154 +895,62 @@
                 status.classList.toggle('is-error', !!isError);
             }
 
-            function editorHtml() {
-                const hasText = quill.getText().trim().length > 0;
-                const hasImage = !!quill.root.querySelector('img');
-                return hasText || hasImage ? quill.root.innerHTML : '';
-            }
+            tinymce.init({
+                selector: '#FlightPnr',
+                height: 420,
+                menubar: false,
+                branding: false,
+                plugins: 'lists link table image code paste',
+                toolbar: 'undo redo | blocks | bold italic underline | forecolor backcolor | bullist numlist | alignleft aligncenter alignright | link image table | removeformat code',
 
-            function sync() {
-                if (!userChanged) return;   // untouched old content is posted back exactly as loaded
-                source.value = editorHtml();
+                // Copied content ke colors, fonts, sizes aur spacing waise hi rakhta hai
+                paste_as_text: false,
+                paste_webkit_styles: 'all',
+                paste_remove_styles_if_webkit: false,
+                paste_data_images: false,
+
+                // Image upload ke liye existing endpoint
+                images_upload_handler: function(blobInfo) {
+                    const fd = new FormData();
+                    fd.append('file', blobInfo.blob(), blobInfo.filename());
+                    if (tokenInput) fd.append('__RequestVerificationToken', tokenInput.value);
+
+                    return fetch(uploadUrl, { method: 'POST', body: fd }).then(function(res) {
+                        return res.json().catch(function() { return {}; }).then(function(data) {
+                            if (!res.ok || !data.url) throw new Error(data.error || 'Upload failed');
+                            return data.url;
+                        });
+                    });
+                },
+
+                setup: function(editor) {
+                    // Khali editor ko "" save karo, taaki [Required] pakad sake (warna "<p></p>" pass ho jaata)
+                    editor.on('SaveContent', function(e) {
+                        if (!editor.getContent({ format: 'text' }).trim()) e.content = '';
+                    });
+
+                    // Server se error aaya ho to editor ka border bhi red karo
+                    editor.on('init', function() {
+                        const msg = document.querySelector('[data-valmsg-for="FlightPnr"]');
+                        if (msg && msg.textContent.trim()) {
+                            editor.getContainer().classList.add('input-validation-error');
+                        }
+                    });
+                }
+            });
+
+            form.addEventListener('submit', function(e) {
+                tinymce.triggerSave();
+
                 const size = byteLength(source.value);
                 if (size > MAX_BYTES) {
-                    setStatus('Content is too large (' + Math.round(size / 1024) + ' KB of max 63 KB). Remove some text or images.', true);
-                } else if (pendingUploads === 0) {
+                    e.preventDefault();
+                    setStatus('Flight information is too large (' + Math.round(size / 1024) + ' KB). Content ya images kam karo.', true);
+                    document.querySelector('.tox-tinymce')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
                     setStatus('');
                 }
-            }
-
-            async function uploadFile(file) {
-                if (!file.type || !file.type.startsWith('image/')) throw new Error('Only images are allowed.');
-                if (file.size > MAX_IMAGE_SIZE) throw new Error('Image must be under 5 MB.');
-
-                const fd = new FormData();
-                fd.append('file', file, file.name || ('paste.' + (file.type.split('/')[1] || 'png')));
-                if (tokenInput) fd.append('__RequestVerificationToken', tokenInput.value);
-
-                const res = await fetch(uploadUrl, { method: 'POST', body: fd });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok || !data.url) throw new Error(data.error || 'Upload failed');
-                return data.url;
-            }
-
-            async function uploadAndInsert(file, index) {
-                pendingUploads++;
-                setStatus('Uploading image...');
-                try {
-                    const url = await uploadFile(file);
-                    userChanged = true;
-                    quill.insertEmbed(index, 'image', url, 'user');
-                    quill.setSelection(index + 1, 0, 'silent');
-                } catch (err) {
-                    setStatus('Image upload failed: ' + err.message, true);
-                } finally {
-                    pendingUploads--;
-                    if (pendingUploads === 0 && !status.classList.contains('is-error')) setStatus('');
-                    sync();
-                }
-            }
-
-            // Images pasted as HTML (e.g. copied from a web page / email) arrive as base64.
-            // Upload them and replace the base64 with a short URL.
-            async function replaceBase64Images() {
-                const images = Array.from(quill.root.querySelectorAll('img[src^="data:"]'));
-                for (const img of images) {
-                    const dataUrl = img.getAttribute('src');
-                    if (inFlight.has(dataUrl)) continue;
-                    inFlight.add(dataUrl);
-                    pendingUploads++;
-                    setStatus('Uploading image...');
-                    try {
-                        const blob = await (await fetch(dataUrl)).blob();
-                        const url = await uploadFile(new File([blob], 'paste.' + (blob.type.split('/')[1] || 'png'), { type: blob.type }));
-                        const blot = Quill.find(img);
-                        if (blot) {
-                            const index = quill.getIndex(blot);
-                            quill.deleteText(index, 1, 'silent');
-                            quill.insertEmbed(index, 'image', url, 'user');
-                        }
-                    } catch (err) {
-                        const blot = Quill.find(img);
-                        if (blot) quill.deleteText(quill.getIndex(blot), 1, 'user');
-                        setStatus('Image removed, upload failed: ' + err.message, true);
-                    } finally {
-                        inFlight.delete(dataUrl);
-                        pendingUploads--;
-                        if (pendingUploads === 0 && !status.classList.contains('is-error')) setStatus('');
-                        sync();
-                    }
-                }
-            }
-
-            const quill = new Quill(holder, {
-                theme: 'snow',
-                placeholder: 'Paste PNR data here...',
-                modules: {
-                    toolbar: {
-                        container: [
-                            [{ header: [false, 3, 4] }],
-                            ['bold', 'italic', 'underline'],
-                            [{ color: [] }, { background: [] }],
-                            [{ list: 'ordered' }, { list: 'bullet' }],
-                            ['link', 'image'],
-                            ['clean']
-                        ],
-                        handlers: {
-                            image: function() {
-                                const input = document.createElement('input');
-                                input.type = 'file';
-                                input.accept = 'image/png,image/jpeg,image/gif,image/webp';
-                                input.onchange = () => {
-                                    const file = input.files[0];
-                                    if (file) uploadAndInsert(file, quill.getSelection(true).index);
-                                };
-                                input.click();
-                            }
-                        }
-                    },
-                    // Screenshots pasted with Ctrl+V or dragged in go to the server, not base64
-                    uploader: {
-                        handler: function(range, files) {
-                            files.forEach((file, i) => uploadAndInsert(file, range.index + i));
-                        }
-                    }
-                }
             });
-
-            // Load existing value on Edit (old PHP bookings keep their image URLs)
-            const initial = source.value || '';
-            if (/<[a-z][\s\S]*>/i.test(initial)) {
-                quill.clipboard.dangerouslyPasteHTML(initial, 'silent');
-            } else if (initial) {
-                quill.setText(initial, 'silent');
-            }
-
-            quill.on('text-change', function(delta, oldDelta, changeSource) {
-                if (changeSource !== 'user') return;
-                userChanged = true;
-                if (quill.root.querySelector('img[src^="data:"]')) replaceBase64Images();
-                sync();
-            });
-
-            // Final guard: never post something MySQL will reject
-            form.addEventListener('submit', function(e) {
-                sync();
-                let message = null;
-                if (pendingUploads > 0) {
-                    message = 'Please wait, image is still uploading.';
-                } else if (source.value.indexOf('data:image') !== -1) {
-                    message = 'An image could not be uploaded. Remove it and add it again.';
-                } else if (byteLength(source.value) > MAX_BYTES) {
-                    message = 'Flight information is too large. Remove some text or images.';
-                }
-                if (message) {
-                    e.preventDefault();
-                    e.stopImmediatePropagation();
-                    setStatus(message, true);
-                    holder.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-            }, true);
         })();
     </script>
     <script>
@@ -1064,15 +1017,30 @@
             return sum % 10 === 0;
         }
 
-        document.getElementById("CardNumber")?.addEventListener("blur", function() {
-            const value = this.value.trim();
+        // document.getElementById("CardNumber")?.addEventListener("blur", function() {
+        //     const value = this.value.trim();
 
-            if (value === "") return;
+        //     if (value === "") return;
 
-            if (!validateCardNumber(value)) {
-                alert("Please enter a valid card number.");
-                this.focus();
-            }
-        });
+        //     if (!validateCardNumber(value)) {
+        //         alert("Please enter a valid card number.");
+        //         this.focus();
+        //     }
+        // });
+    </script>
+    <script>
+        (function() {
+            // Highlights the field (input, select, textarea or PNR editor) that has a validation message
+            document.querySelectorAll('.field-validation-error').forEach(function(span) {
+                if (!span.textContent.trim()) return;
+
+                var container = span.closest('.form-field, td');
+                if (!container) return;
+
+                container.querySelectorAll('input, select, textarea, .pnr-editor').forEach(function(el) {
+                    if (el.type !== 'hidden') el.classList.add('input-validation-error');
+                });
+            });
+        })();
     </script>
 }

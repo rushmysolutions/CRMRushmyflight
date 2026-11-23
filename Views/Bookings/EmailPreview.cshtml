@@ -35,518 +35,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@companyName - Booking @Model.ReferenceNo</title>
     <style>
-
         * {
             box-sizing: border-box;
-            margin: 0;
-            padding: 0;
         }
 
         body {
-            font-family: Arial, Helvetica, sans-serif;
+            margin: 0;
+            padding: 0;
+            font-family: Arial,Helvetica,sans-serif;
             font-size: 13px;
-            color: #333;
-            background: #fff;
-            line-height: 1.6;
+            color: #333333;
+            background: #f3f4f8;
+            line-height: 1.5;
         }
 
-        /* ---------- Send email button ---------- */
+        table {
+            border-collapse: collapse;
+        }
+
         .send-bar {
-            padding: 28px 46px;
+            padding: 20px;
         }
 
         .btn-send {
             display: inline-block;
             background: #5a8f00;
-            color: #fff;
+            color: #ffffff;
             padding: 12px 16px;
             border: 1px solid #3f6600;
             border-radius: 3px;
             font-size: 14px;
             text-decoration: none;
             cursor: pointer;
-            box-shadow: 0 2px 3px rgba(0,0,0,.25);
         }
-
-            .btn-send:hover {
-                background: #4a7700;
-            }
-
-        /* ---------- Wrapper ---------- */
-        .mail-wrap {
-            max-width: 750px;
-            margin: 0 auto;
-            background: #f4f5f9;
-            padding-bottom: 12px;
-        }
-
-        /* ---------- Header ---------- */
-        .mail-header {
-            background: #00153a;
-            color: #fff;
-            display: flex;
-            justify-content: flex-end;
-            align-items: center;
-            gap: 14px;
-            padding: 12px 20px;
-        }
-
-            .mail-header .call {
-                text-align: right;
-                line-height: 1.2;
-            }
-
-                .mail-header .call small {
-                    font-size: 13px;
-                    display: block;
-                }
-
-                .mail-header .call a {
-                    color: #fff;
-                    font-size: 21px;
-                    font-weight: bold;
-                    text-decoration: none;
-                }
-
-            .mail-header img {
-                width: 56px;
-                height: 56px;
-                border-radius: 50%;
-                object-fit: cover;
-                border: 2px solid #fff;
-                background: #ccc;
-            }
-
-        /* ---------- Cards ---------- */
-        .card {
-            background: #fff;
-            margin: 10px 14px 0;
-            padding: 18px;
-        }
-
-        .card-title {
-            background: #00153a;
-            color: #fff;
-            font-size: 17px;
-            padding: 8px 18px;
-            margin: 12px 14px 0;
-        }
-
-            .card-title + .card {
-                margin-top: 0;
-            }
-
-        .brand-small {
-            font-size: 11px;
-            color: #666;
-            margin-bottom: 26px;
-        }
-
-        .greeting strong {
-            display: block;
-        }
-
-        .greeting p {
-            color: #444;
-        }
-
-        /* ---------- Booking status ---------- */
-        .status-row {
-            display: flex;
-            justify-content: space-between;
-            gap: 20px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid #e3e3e3;
-        }
-
-        .status-msg {
-            display: flex;
-            gap: 16px;
-        }
-
-        .check-icon {
-            flex: 0 0 50px;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background: #8cc63f;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-            .check-icon svg {
-                width: 28px;
-                height: 28px;
-            }
-
-        .status-msg h3 {
-            color: #f26a0f;
-            font-size: 17px;
-            margin-bottom: 4px;
-        }
-
-        .status-msg p {
-            color: #444;
-            font-size: 12px;
-        }
-
-        .ref-box {
-            flex: 0 0 auto;
-            border: 1px solid #ccc;
-            align-self: flex-start;
-            font-size: 12px;
-            min-width: 190px;
-        }
-
-            .ref-box div {
-                padding: 4px 10px;
-            }
-
-                .ref-box div + div {
-                    border-top: 1px solid #ccc;
-                }
-
-            .ref-box .ref-no {
-                color: #f26a0f;
-                font-weight: bold;
-                font-size: 14px;
-                display: block;
-            }
-
-        .confirmation {
-            text-align: center;
-            padding-top: 18px;
-        }
-
-            .confirmation h4 {
-                font-size: 14px;
-                margin-bottom: 12px;
-            }
-
-            .confirmation span {
-                display: inline-block;
-                background: #f3f3f3;
-                color: #f26a0f;
-                font-size: 21px;
-                font-weight: bold;
-                padding: 2px 10px;
-            }
-
-        /* ---------- Flights ---------- */
-        .flight {
-            display: flex;
-            gap: 22px;
-            padding: 14px 4px 16px;
-            max-width: 480px;
-        }
-
-            .flight + .flight {
-                border-top: 1px solid #ccc;
-            }
-
-        .airline-logo {
-            flex: 0 0 40px;
-        }
-
-            .airline-logo img, .airline-logo svg {
-                width: 36px;
-                height: 36px;
-            }
-
-        .flight-head {
-            font-size: 17px;
-            color: #333;
-            margin-bottom: 14px;
-        }
-
-            .flight-head span {
-                color: #999;
-                margin: 0 4px;
-            }
-
-        .timeline {
-            position: relative;
-            padding-left: 26px;
-        }
-
-            .timeline::before {
-                content: "";
-                position: absolute;
-                left: 4px;
-                top: 10px;
-                bottom: 10px;
-                border-left: 2px dotted #ccc;
-            }
-
-        .stop {
-            position: relative;
-            font-size: 14px;
-        }
-
-            .stop::before {
-                content: "";
-                position: absolute;
-                left: -26px;
-                top: 6px;
-                width: 10px;
-                height: 10px;
-                border: 1px solid #bbb;
-                border-radius: 50%;
-                background: #fff;
-            }
-
-            .stop .dot {
-                color: #999;
-                margin: 0 4px;
-            }
-
-        .travel-time {
-            font-size: 12px;
-            color: #777;
-            margin: 8px 0;
-        }
-
-        .flight-meta {
-            font-size: 11px;
-            color: #777;
-            margin: 20px 0 0 26px;
-        }
-
-        /* ---------- Traveler table ---------- */
-        .table-wrap {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .traveler-table {
-            width: 100%;
-            border-collapse: collapse;
-            border: 1px solid #e3e3e3;
-            font-size: 13px;
-            min-width: 520px;
-        }
-
-            .traveler-table th {
-                background: #f5f5f5;
-                text-align: left;
-                font-size: 14px;
-                padding: 6px 8px;
-            }
-
-            .traveler-table td {
-                padding: 3px 8px;
-            }
-
-            .traveler-table tr + tr td {
-                border-top: 1px solid #e3e3e3;
-            }
-
-        /* ---------- Authorization ---------- */
-        .auth-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 4px 16px;
-            padding-bottom: 16px;
-            border-bottom: 1px solid #e3e3e3;
-        }
-
-            .auth-grid .full {
-                grid-column: 1 / -1;
-            }
-
-            .auth-grid strong {
-                color: #333;
-                word-break: break-word;
-            }
-
-        .orange {
-            color: #f26a0f;
-            font-weight: bold;
-        }
-
-        .terms {
-            padding: 16px 0;
-            border-bottom: 1px solid #f4c2c2;
-            line-height: 2;
-        }
-
-        .auth-action {
-            text-align: center;
-            padding-top: 16px;
-        }
-
-            .auth-action p {
-                color: #e00000;
-                font-weight: bold;
-                font-size: 14px;
-                margin-bottom: 12px;
-            }
-
-        .btn-authorize {
-            display: inline-block;
-            background: #8cc63f;
-            color: #fff;
-            font-weight: bold;
-            font-size: 14px;
-            padding: 10px 16px;
-            border-radius: 3px;
-            text-decoration: none;
-        }
-
-            .btn-authorize:hover {
-                background: #76ad2c;
-            }
-
-        /* ---------- Policies ---------- */
-        .policy h3 {
-            font-size: 17px;
-            margin-bottom: 12px;
-        }
-
-        .policy ul {
-            padding-left: 34px;
-        }
-
-        .policy li {
-            color: #444;
-            font-size: 12px;
-            line-height: 2;
-        }
-
-        .policy .note {
-            color: #444;
-            font-size: 12px;
-            line-height: 2;
-            margin-top: 14px;
-        }
-
-        /* ---------- Footer ---------- */
-        .mail-footer {
-            background: #00153a;
-            color: #fff;
-            text-align: center;
-            font-size: 19px;
-            font-weight: bold;
-            padding: 20px;
-            margin: 10px 14px 0;
-        }
-
-        /* ---------- Responsive ---------- */
-        @@media (max-width: 640px) {
-            .send-bar {
-                padding: 16px;
-            }
-
-            .mail-header {
-                justify-content: space-between;
-            }
-
-                .mail-header .call a {
-                    font-size: 17px;
-                }
-
-            .card, .card-title, .mail-footer {
-                margin-left: 8px;
-                margin-right: 8px;
-            }
-
-            .card {
-                padding: 14px;
-            }
-
-            .status-row {
-                flex-direction: column;
-            }
-
-            .ref-box {
-                width: 100%;
-            }
-
-            .flight {
-                gap: 12px;
-            }
-
-            .flight-head {
-                font-size: 15px;
-            }
-
-            .stop {
-                font-size: 13px;
-            }
-
-            .auth-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .terms {
-                line-height: 1.7;
-            }
-
-            .policy ul {
-                padding-left: 18px;
-            }
-
-            .policy li {
-                line-height: 1.7;
-                margin-bottom: 4px;
-            }
-        }
-
-        /* ---------- Flight info (saved from the editor) ---------- */
-        .flight-info {
-            overflow-x: auto;
-            word-break: break-word;
-        }
-
-            .flight-info p {
-                margin: 0 0 6px;
-            }
-
-            .flight-info img {
-                max-width: 100%;
-                height: auto;
-                display: block;
-                margin: 6px 0;
-            }
-
-            .flight-info table {
-                max-width: 100%;
-            }
-
-            .flight-info ol, .flight-info ul {
-                padding-left: 1.6em;
-            }
-
-            .flight-info li[data-list="bullet"] {
-                list-style-type: disc;
-            }
-
-            .flight-info li[data-list="ordered"] {
-                list-style-type: decimal;
-            }
-
-            .flight-info .ql-ui {
-                display: none;
-            }
-
-        .empty-note {
-            color: #666;
-            font-style: italic;
-        }
-
-        .send-form {
-            display: inline;
-        }
-
-        button.btn-send {
-            font-family: inherit;
-        }
-
-            button.btn-send:disabled {
-                opacity: .7;
-                cursor: wait;
-            }
 
         .send-msg {
             margin-top: 12px;
@@ -566,16 +87,317 @@
                 color: #b71c1c;
                 border: 1px solid #f5c6cb;
             }
+
+        .mail-wrap {
+            width: 100%;
+            max-width: 750px;
+            margin: 0 auto;
+            background: #f3f4f8;
+            padding: 0 14px 12px;
+        }
+
+        .card {
+            background: #ffffff;
+            margin: 0;
+            padding: 16px;
+        }
+
+        .card-title {
+            background: #00153a;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: bold;
+            padding: 7px 12px;
+            margin: 10px 0 0;
+        }
+
+        .brand-small {
+            font-size: 10px;
+            color: #666666;
+            margin: 0 0 22px;
+        }
+
+        .greeting strong {
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .greeting p {
+            margin: 2px 0;
+            color: #444444;
+        }
+
+        .status-card {
+            background: #ffffff;
+            padding: 14px;
+            margin: 0;
+        }
+
+        .status-heading {
+            color: #f26a0f;
+            font-size: 15px;
+            font-weight: bold;
+            margin: 0 0 4px;
+        }
+
+        .status-copy {
+            color: #444444;
+            font-size: 11px;
+            margin: 0 0 3px;
+            line-height: 1.4;
+        }
+
+        .ref-box {
+            border: 1px solid #cccccc;
+            font-size: 10px;
+            width: 165px;
+        }
+
+            .ref-box td {
+                padding: 4px 7px;
+            }
+
+            .ref-box tr + tr td {
+                border-top: 1px solid #cccccc;
+            }
+
+        .ref-no {
+            color: #f26a0f;
+            font-weight: bold;
+            font-size: 12px;
+            display: block;
+        }
+
+        .confirmation {
+            text-align: center;
+            padding-top: 12px;
+        }
+
+            .confirmation strong {
+                color: #f26a0f;
+                font-size: 14px;
+            }
+
+        .flight-info {
+            background: #ffffff;
+            padding: 14px 16px;
+            overflow-wrap: anywhere;
+        }
+
+            .flight-info p {
+                margin: 0 0 6px;
+            }
+
+            .flight-info img {
+                max-width: 100%;
+                height: auto;
+            }
+
+            .flight-info table {
+                max-width: 100%;
+            }
+
+            .flight-info ol, .flight-info ul {
+                padding-left: 1.6em;
+            }
+
+            .flight-info .ql-ui {
+                display: none;
+            }
+
+        .empty-note {
+            color: #666666;
+            font-style: italic;
+        }
+
+        .traveler-table {
+            width: 100%;
+            border: 1px solid #e3e3e3;
+            font-size: 11px;
+        }
+
+            .traveler-table th {
+                background: #f5f5f5;
+                text-align: left;
+                font-size: 11px;
+                padding: 6px 5px;
+            }
+
+            .traveler-table td {
+                padding: 5px;
+                overflow-wrap: anywhere;
+            }
+
+            .traveler-table tr + tr td {
+                border-top: 1px solid #e3e3e3;
+            }
+
+        .auth-grid {
+            width: 100%;
+            border-bottom: 1px solid #e3e3e3;
+            padding-bottom: 12px;
+            font-size: 11px;
+        }
+
+            .auth-grid td {
+                padding: 3px 5px 3px 0;
+                vertical-align: top;
+                overflow-wrap: anywhere;
+            }
+
+        .orange {
+            color: #f26a0f;
+            font-weight: bold;
+        }
+
+        .terms {
+            padding: 12px 0;
+            border-bottom: 1px solid #f4c2c2;
+            line-height: 1.6;
+            font-size: 11px;
+        }
+
+            .terms p {
+                margin: 0 0 7px;
+            }
+
+        .auth-action {
+            text-align: center;
+            padding-top: 12px;
+        }
+
+            .auth-action p {
+                color: #e00000;
+                font-weight: bold;
+                font-size: 11px;
+                margin: 0 0 9px;
+            }
+
+        .btn-authorize {
+            display: inline-block;
+            background: #8cc63f;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 12px;
+            border-radius: 3px;
+            text-decoration: none;
+        }
+
+        .policy {
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+            .policy h3 {
+                font-size: 13px;
+                margin: 0 0 8px;
+            }
+
+            .policy ul {
+                padding-left: 18px;
+                margin: 0;
+            }
+
+            .policy li {
+                color: #444444;
+                font-size: 11px;
+                line-height: 1.6;
+                margin-bottom: 3px;
+            }
+
+            .policy .note {
+                color: #444444;
+                font-size: 11px;
+                line-height: 1.6;
+                margin-top: 10px;
+            }
+
+        .mail-footer {
+            background: #00153a;
+            color: #ffffff;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 13px;
+            margin-top: 10px;
+        }
+
+        @@media only screen and (max-width:640px) {
+            .mail-wrap {
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+
+            .card, .status-card {
+                padding: 11px;
+            }
+
+            .card-title {
+                padding: 7px 10px;
+                font-size: 13px;
+            }
+
+            .status-heading {
+                font-size: 13px;
+            }
+
+            .ref-box {
+                width: 145px;
+            }
+
+            .traveler-table {
+                font-size: 10px;
+            }
+
+                .traveler-table th {
+                    font-size: 10px;
+                    padding: 5px 3px;
+                }
+
+                .traveler-table td {
+                    padding: 4px 3px;
+                }
+
+            .policy li {
+                line-height: 1.5;
+            }
+        }
     </style>
 </head>
 <body>
 
     @if (!isEmail)
     {
+        <script>
+            function confirmSend(form) {
+                var input = form.querySelector('input[name="ToEmail"]');
+                var value = (input.value || '').trim();
+
+                if (!value) {
+                    alert('Customer email is empty. Please enter an email address before sending.');
+                    input.focus();
+                    return false;
+                }
+
+                if (!confirm('Do you want to send the email to ' + value + '?')) {
+                    return false;
+                }
+
+                var btn = form.querySelector('button');
+                btn.disabled = true;
+                btn.textContent = 'Sending...';
+                return true;
+            }
+        </script>
+
         <div class="send-bar">
             <form class="send-form" method="post" asp-action="SendEmail" asp-route-id="@Model.BookId"
-                  onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Sending...';">
+                  onsubmit="return confirmSend(this);">
                 @Html.AntiForgeryToken()
+                <input type="text" name="ToEmail" value=""
+                       placeholder="Customer email (comma separated)"
+                       style="padding:10px; width:360px; margin-right:8px; font-size:14px;" />
                 <button type="submit" class="btn-send">Click here Send Email</button>
             </form>
             @if (TempData["EmailSuccess"] is string emailOk)
@@ -589,16 +411,49 @@
         </div>
     }
 
-    <div class="mail-wrap">
+    <div class="mail-wrap" style="width:100%; max-width:750px; margin:0 auto; background-color:#f3f4f8; padding:0 14px 12px;">
 
-        <!-- Header -->
-        <header class="mail-header">
-            <div class="call">
-                <small>Call us 24/7</small>
-                <a href="tel:@phoneLink">@supportPhone</a>
-            </div>
-            <img src="https://crm.rushmybookings.com/travelcrm/dist/img/telecaller.png" alt="Support agent">
-        </header>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="width:100%; background-color:#00153a; border-collapse:collapse;">
+            <tr>
+                <td align="right" valign="middle" style="padding:12px 20px; width: 100%;">
+
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0"
+                           align="right" style="border-collapse:collapse;">
+                        <tr>
+                            <!-- Call Details -->
+                            <td align="right" valign="middle"
+                                style="text-align:right; padding-right:14px;">
+
+                                <div style="font-size:13px; line-height:18px; color:#ffffff;">
+                                    Call us 24/7
+                                </div>
+
+                                <a href="tel:@phoneLink"
+                                   style="color:#ffffff; font-size:21px; font-weight:bold;
+                                    text-decoration:none; line-height:26px;">
+                                    @supportPhone
+                                </a>
+
+                            </td>
+
+                            <!-- Support Agent Image -->
+                            <td align="right" valign="middle">
+                                <img src="https://crm.rushmybookings.com/travelcrm/dist/img/telecaller.png"
+                                     width="56"
+                                     height="56"
+                                     alt="Support agent"
+                                     style="width:56px; height:56px; border-radius:50%;
+                                border:2px solid #ffffff; display:block;
+                                background-color:#cccccc;">
+                            </td>
+                        </tr>
+                    </table>
+
+                </td>
+            </tr>
+        </table>
+
 
         <!-- Greeting -->
         <section class="card greeting">
@@ -609,12 +464,12 @@
         </section>
 
         <!-- Booking Status -->
-        <h2 class="card-title">Booking Status</h2>
-        <section class="card">
+        <h2 class="card-title" style="background-color:#00153a; color:#ffffff; font-size:15px; padding:7px 12px; margin:10px 0 0;">Booking Status</h2>
+        @* <section class="card">
             <div class="status-row">
                 <div class="status-msg">
                     <div class="check-icon">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 10 17 19 7" /></svg>
+                        <img src="https://admin.rushmysolutions.com/icons/green-check.png" width="40" height="40" alt="Your Changes are under process" />
                     </div>
                     <div>
                         <h3>Your Changes are under process</h3>
@@ -634,7 +489,153 @@
                     <span>@Model.Pnr</span>
                 </div>
             }
-        </section>
+        </section> *@
+
+        
+        
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="width:100%; background-color:#ffffff; margin:10px 0 0; border-collapse:collapse;">
+
+            <tr>
+                <td style="padding:18px;">
+
+                    <!-- Status Row -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                           border="0" style="width:100%; border-collapse:collapse;">
+
+                        <tr>
+                            <!-- Left Status Section -->
+                            <td valign="top" style="padding-bottom:20px;">
+
+                                <table role="presentation" cellpadding="0" cellspacing="0"
+                                       border="0" style="border-collapse:collapse;">
+
+                                    <tr>
+                                        <!-- Check Icon -->
+                                        <td width="42" valign="top" style="width:42px; padding-right:8px;">
+                                            <img src="https://admin.rushmysolutions.com/icons/green-check.png"
+                                                 width="40" height="40"
+                                                 alt="Your Changes are under process"
+                                                 style="width:40px; height:40px; display:block; border:0;" />
+                                        </td>
+
+                                        <!-- Status Information -->
+                                        <td valign="top" style="padding-left:12px;">
+
+                                            <h3 style="color:#f26a0f; font-size:17px; margin:0 0 4px; font-weight:bold; line-height: 1.2;">
+                                                Your Changes are under process
+                                            </h3>
+
+                                            <p style="color:#444444; font-size:12px; margin:0 0 6px; line-height:18px;">
+                                                Thank you for availing our Services.
+                                            </p>
+
+                                            <p style="color:#444444; font-size:12px; margin:0; line-height:18px;">
+                                                Once Approved, You will soon receive an email confirmation for your e-ticket.
+                                            </p>
+
+                                        </td>
+                                    </tr>
+
+                                </table>
+
+                            </td>
+
+                            <!-- Right Booking Reference -->
+                            <td width="180" valign="top" align="right"
+                                style="width:180px; padding-bottom:20px;">
+
+                                <table role="presentation" cellpadding="0" cellspacing="0"
+                                       border="0" align="right"
+                                       style="border:1px solid #cccccc; border-collapse:collapse; font-size:12px;">
+
+                                    <tr>
+                                        <td style="padding:4px 10px; color:#444444;">
+                                            Booking Reference No:
+                                            <span style="color:#f26a0f; font-weight:bold; font-size:14px; display:block;">
+                                                @Model.ReferenceNo
+                                            </span>
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td style="padding:4px 10px; color:#444444; border-top:1px solid #cccccc;">
+                                            Booked Date : <strong>@bookedShort</strong>
+                                        </td>
+                                    </tr>
+
+                                </table>
+
+                            </td>
+                        </tr>
+
+                        <!-- Bottom Border -->
+                        <tr>
+                            <td colspan="2"
+                                style="border-bottom:1px solid #e3e3e3; height:1px; line-height:1px; font-size:1px;">
+                                &nbsp;
+                            </td>
+                        </tr>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Pnr))
+                        {
+                            <tr>
+                                <td colspan="2" style="padding-top:15px;">
+
+                                    <table role="presentation" cellpadding="0" cellspacing="0"
+                                           border="0" style="border-collapse:collapse;">
+
+                                        <tr>
+                                            <td style="padding-right:10px; color:#444444; font-size:13px;">
+                                                <strong>Confirmation No.</strong>
+                                            </td>
+                                            <td style="color:#f26a0f; font-size:14px; font-weight:bold;">
+                                                @Model.Pnr
+                                            </td>
+                                        </tr>
+
+                                    </table>
+
+                                </td>
+                            </tr>
+                        }
+
+                    </table>
+
+                </td>
+            </tr>
+
+        </table>
+
+
+         <tr><td height="9" style="height:9px; font-size:1px; line-height:9px;">&nbsp;</td></tr>
+        <tr>
+            <td style="padding:0 10px 10px;">
+                <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0">
+                    <tr>
+                        <td bgcolor="#00153a" class="section-title" style="background-color:#00153a; color:#ffffff; padding:9px 14px; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:18px;">Booking Details</td>
+                    </tr>
+                    <tr>
+                        <td bgcolor="#ffffff" class="email-card flight-info" style="background-color:#ffffff; padding:14px; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:1.5; color:#333333; word-break:break-word; overflow-wrap:anywhere;">
+                            <table style="width:100%;text-align:left;border:solid 1px #e1e1e1; font-size:13px; border-top:solid 1px #f6f7fb;" cellpadding="0" cellspacing="0">
+                                <tbody>
+                                    <tr>
+                                        <td style="padding:5px 7px;background:#f6f7fb;border-top:solid 1px #f6f7fb;font-size:12px;font-weight:bold;border-bottom:solid 1px #e1e1e1;">Total Flight Booking Amount</td>
+                                        <td style="padding:5px 7px;background:#f6f7fb;border-top:solid 1px #f6f7fb;font-size:12px;font-weight:bold;border-bottom:solid 1px #e1e1e1;">@Model.TotalAmount USD</td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding:3px 7px;border-top:solid 1px #f6f7fb; color:#ff6600;font-size:12px;font-weight:bold;">Total Cost</td>
+                                        <td style="padding:3px 7px;border-top:solid 1px #f6f7fb; color:#ff6600;font-size:12px;font-weight:bold;">@Model.TotalAmount USD</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+
 
         <!-- Flights: exactly what the agent saved in the editor (flight_info) -->
         <section class="card flight-info">
@@ -649,7 +650,7 @@
         </section>
 
         <!-- Traveler Details -->
-        <h2 class="card-title">Traveler Details</h2>
+        <h2 class="card-title" style="background-color:#00153a; color:#ffffff; font-size:15px; padding:7px 12px; margin:10px 0 0;">Traveler Details</h2>
         <section class="card">
             <div class="table-wrap">
                 <table class="traveler-table">
@@ -678,17 +679,23 @@
         </section>
 
         <!-- Credit Card Authorization -->
-        <h2 class="card-title">Credit Card Authorization</h2>
+        <h2 class="card-title" style="background-color:#00153a; color:#ffffff; font-size:15px; padding:7px 12px; margin:10px 0 0;">Credit Card Authorization</h2>
         <section class="card">
-            <div class="auth-grid">
-                <div>Booking Ref. No.: <span class="orange">@Model.ReferenceNo</span></div>
-                <div>Booked On: <strong>@bookedLong</strong></div>
-                <div>Phone: <strong>@Model.Phone</strong></div>
-                <div>Card: <strong> @Model.CardNumberMasked</strong></div>
-                <div>Card Holder: <strong>@customerName</strong></div>
-                <div>Email: <strong>@Model.Email</strong></div>
-                <div class="full">Billing Address: <strong>@Model.BillingAddress @Model.ZipCode</strong></div>
-            </div>
+            <table class="auth-grid" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                    <td width="33%">Booking Ref. No.: <span class="orange">@Model.ReferenceNo</span></td>
+                    <td width="33%">Booked On: <strong>@bookedLong</strong></td>
+                    <td width="34%">Phone: <strong>@Model.Phone</strong></td>
+                </tr>
+                <tr>
+                    <td>Card: <strong>@Model.CardNumberMasked</strong></td>
+                    <td>Card Holder: <strong>@customerName</strong></td>
+                    <td>Email: <strong>@Model.Email</strong></td>
+                </tr>
+                <tr>
+                    <td colspan="3">Billing Address: <strong>@Model.BillingAddress @Model.ZipCode</strong></td>
+                </tr>
+            </table>
 
             <div class="terms">
                 <p>Total Amount for changes: <strong>@FormatHelper.Money(Model.TotalAmount, Model.Currency)</strong> may be charged in multiple transactions, however the total amount will be the same as quoted.</p>
@@ -744,16 +751,6 @@
         <footer class="mail-footer">@companyName</footer>
     </div>
 
-    @if (!isEmail)
-    {
-        <div class="send-bar">
-            <form class="send-form" method="post" asp-action="SendEmail" asp-route-id="@Model.BookId"
-                  onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Sending...';">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn-send">Click here Send Email</button>
-            </form>
-        </div>
-    }
 
 </body>
 </html>

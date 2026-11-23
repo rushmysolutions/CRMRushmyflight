@@ -1,31 +1,261 @@
+@model RushMyBookings.Crm.Models.DashboardViewModel
+@using System.Globalization
+@using System.Text.Json
+@using RushMyBookings.Crm.Models
 @{
     ViewData["Title"] = "Dashboard";
-    ViewData["ActiveNav"] = "dashboard";
+    var t = Model.Tiles;
+    var agentsWithBookings = Model.Agents.Where(a => a.Bookings > 0).ToList();
+    string Money(decimal v) => v.ToString("C2", CultureInfo.GetCultureInfo("en-US"));
+    string StatusLabel(object? s) => McoStatus.All.FirstOrDefault(x => x.Code == s?.ToString()).Label ?? "";
+}
 
-    var given = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value?.Trim();
-    var surname = User.FindFirst(System.Security.Claims.ClaimTypes.Surname)?.Value?.Trim();
-    var displayName = string.Join(" ", new[] { given, surname }.Where(s => !string.IsNullOrWhiteSpace(s)));
-    if (string.IsNullOrWhiteSpace(displayName))
-    {
-        displayName = User.Identity?.Name ?? "there";
+<style>
+    .marquee-bar {
+        background: #000;
+        color: #0f0;
+        padding: 6px;
+        font-size: 18px;
+        margin-bottom: 16px;
     }
 
-    var hour = DateTime.Now.Hour;
-    var greeting = hour switch
-    {
-        < 12 => "Good morning",
-        < 17 => "Good afternoon",
-        _ => "Good evening"
-    };
+    .filter-bar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 16px;
+    }
+
+        .filter-bar button {
+            background: #7467ef;
+            color: #fff;
+            border: 0;
+            padding: 8px 18px;
+            border-radius: 6px;
+        }
+
+    .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .tile {
+        color: #fff;
+        border-radius: 10px;
+        padding: 18px;
+        box-shadow: 0 2px 6px rgba(0,0,0,.15);
+    }
+
+        .tile h3 {
+            margin: 0 0 8px;
+            font-size: 22px;
+        }
+
+        .tile p {
+            margin: 4px 0;
+            font-size: 15px;
+        }
+
+    .t-blue {
+        background: #17a2b8;
+    }
+
+    .t-green {
+        background: #28a745;
+    }
+
+    .t-amber {
+        background: #ffc107;
+        color: #333;
+    }
+
+    .t-red {
+        background: #dc3545;
+    }
+
+    .charts {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .card {
+        background: #fff;
+        border-radius: 10px;
+        padding: 16px;
+        box-shadow: 0 1px 4px rgba(0,0,0,.1);
+        margin-bottom: 20px;
+    }
+
+        .card h4 {
+            margin-top: 0;
+        }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    th, td {
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+        text-align: left;
+    }
+
+    @@media (max-width:900px) {
+        .charts {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+@if (ViewBag.Portal == "Internal")
+{
+
 }
-<section class="welcome-banner">
-    <div class="welcome-copy">
-        <p class="welcome-kicker">@greeting</p>
-        <h2>Welcome, @displayName</h2>
-      @*   <p class="welcome-sub">You’re signed in to Rush My Bookings. Use the sidebar to open any module.</p> *@
+else
+{
+    
+
+<marquee class="marquee-bar" scrollamount="6" onmouseover="this.stop()" onmouseout="this.start()">
+    @Html.Raw(Model.AllnotificationMessage)
+</marquee>
+
+<form method="get" class="filter-bar">
+    <label>From:</label>
+    <input type="datetime-local" name="fromDate"
+           value="@(Model.FromLocal.ToString("yyyy-MM-dd'T'HH:mm"))" />
+    <label>To:</label>
+    <input type="datetime-local" name="toDate"
+           value="@(Model.ToLocal.ToString("yyyy-MM-dd'T'HH:mm"))" />
+    <button type="submit">Apply</button>
+</form>
+
+<div class="tiles">
+    <div class="tile t-blue">
+        <h3>Bookings</h3>
+        <p>Confirmed: @t.Confirmed &nbsp;||&nbsp; Refunded: @t.Refunded</p>
+        <p>Chargeback: @t.Chargeback &nbsp;||&nbsp; Total: @t.Total</p>
     </div>
-    <div class="welcome-meta">
-        <div class="welcome-date">@DateTime.Now.ToString("dddd")</div>
-        <div class="welcome-day">@DateTime.Now.ToString("dd MMM yyyy")</div>
+    <div class="tile t-green">
+        <h3>Total MCO</h3>
+        <p>@Money(t.TotalGrossMco)</p>
     </div>
-</section>
+    <div class="tile t-amber">
+        <h3>Net MCO</h3>
+        <p>@Money(t.TotalNetMco)</p>
+    </div>
+    <div class="tile t-red">
+        <h3>Pending Bookings</h3>
+        <p>Total: @t.Pending &nbsp;||&nbsp; Gross MCO: @Money(t.PendingGrossMco)</p>
+        <p>Net MCO: @Money(t.PendingNetMco)</p>
+    </div>
+</div>
+
+<div class="charts">
+    <div class="card">
+        <h4>Booking Status</h4>
+        <canvas id="statusChart"></canvas>
+    </div>
+    <div class="card">
+        <h4>Agent Gross MCO</h4>
+        <canvas id="agentChart"></canvas>
+    </div>
+</div>
+
+<div class="card">
+    <h4>Agent List with Performance</h4>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Agent</th>
+                <th>Gross MCO</th>
+                <th>Net MCO</th>
+                <th>Bookings / Chargeback</th>
+                <th>Total Charged</th>
+            </tr>
+        </thead>
+        <tbody>
+            @{
+                int i = 0;
+            }
+            @foreach (var a in Model.Agents)
+            {
+                <tr>
+                    <td>@(++i)</td>
+                    <td>@a.Name</td>
+                    <td>@Money(a.GrossMco)</td>
+                    <td>@Money(a.NetMco)</td>
+                    <td>@a.Bookings / @a.Chargebacks</td>
+                    <td>@Money(a.TotalCharged)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<div class="card">
+    <h4>Recent Bookings</h4>
+    <table>
+        <thead>
+            <tr>
+                <th>Booking No.</th>
+                <th>C-Name</th>
+                <th>Gross MCO</th>
+                <th>Net MCO</th>
+                <th>Acknowledge</th>
+                <th>Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.RecentBookings.Any())
+            {
+                <tr><td colspan="7">Record Not Found.</td></tr>
+            }
+            @foreach (var b in Model.RecentBookings)
+            {
+                <tr>
+                    <td>@b.ReferenceNo</td>
+                    <td>@b.CustomerName</td>
+                    <td>@b.McoAmount</td>
+                    <td>@b.NetMco</td>
+                    <td>@(b.CustomerAckStatus == 1 ? "Yes" : "No")</td>
+                    <td>@b.CreatedDate</td>
+                    <td>@StatusLabel(b.McoStatus)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: {
+            labels: @Html.Raw(JsonSerializer.Serialize(Model.StatusLabels)),
+            datasets: [{ data: @Html.Raw(JsonSerializer.Serialize(Model.StatusCounts)) }]
+        }
+    });
+
+    new Chart(document.getElementById('agentChart'), {
+        type: 'bar',
+        data: {
+            labels: @Html.Raw(JsonSerializer.Serialize(agentsWithBookings.Select(a => a.Name))),
+            datasets: [{
+                label: 'Gross MCO',
+                data: @Html.Raw(JsonSerializer.Serialize(agentsWithBookings.Select(a => a.GrossMco))),
+                backgroundColor: '#7467ef'
+            }]
+        },
+        options: { plugins: { legend: { display: false } } }
+    });
+</script>
+
+    }

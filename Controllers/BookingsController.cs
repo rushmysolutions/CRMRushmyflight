@@ -701,18 +701,24 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SendEmail(
-    int id,
-    [FromServices] ICompositeViewEngine viewEngine,
-    [FromServices] IConfiguration config)
+      int id,
+      [FromForm(Name = "ToEmail")] string? toEmail,
+      [FromServices] ICompositeViewEngine viewEngine,
+      [FromServices] IConfiguration config)
     {
         var booking = await DataService.GetBookingByIdAsync(id);
         if (booking is null)
         {
             return NotFound();
         }
+
         ViewData["AckUrl"] = AckUrl(id);
-        // Customer email field is "comma separated"
-        var recipients = (booking.Email ?? string.Empty)
+
+        // Agent ka typed email priority par hai; khali ho to booking ka saved email
+        var rawEmail = string.IsNullOrWhiteSpace(toEmail) ? booking.Email : toEmail;
+
+        // Comma / semicolon separated emails
+        var recipients = (rawEmail ?? string.Empty)
             .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(e => MailboxAddress.TryParse(e, out _))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -720,7 +726,7 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
 
         if (recipients.Count == 0)
         {
-            TempData["EmailError"] = "No valid customer email on this booking. Add it in Billing Information → Email ID.";
+            TempData["EmailError"] = "No valid customer email. Preview page par email daalo ya Billing Information → Email ID check karo.";
             return RedirectToAction(nameof(Email), new { id });
         }
 

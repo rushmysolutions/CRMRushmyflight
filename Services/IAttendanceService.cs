@@ -97,6 +97,7 @@ public interface IAttendanceService
         bool canViewAll,
         bool canViewTeam,
         string? viewerRole,
+        int? teamId,
         string? search = null);
 
     Task<(bool Ok, string Message, int Count)> CalculateMonthAsync(

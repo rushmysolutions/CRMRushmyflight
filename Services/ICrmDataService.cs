@@ -81,4 +81,6 @@ public interface ICrmDataService
     Task<bool> UpdateQualityStatusAsync(int bookingId, int status, BookingAccessScope scope);
     Task<IReadOnlyList<UserOption>> GetAllAgentsAsync();
     Task<IReadOnlyList<UserOption>> GetAdminsAsync();
+    //Task<Models.DashboardViewModel> GetDashboardAsync(DateTime from, DateTime to);
+    Task<Models.DashboardViewModel> GetDashboardAsync(DateTime from, DateTime to, BookingAccessScope? scope = null);
 }

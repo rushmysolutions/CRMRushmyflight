@@ -23,6 +23,7 @@
     @if (Model.CanCloseMonth)
     {
         <a class="btn primary" asp-action="CloseMonth">Close / calculate month</a>
+        
     }
 </header>
 
@@ -45,6 +46,31 @@
             }
         }
     </select>
+
+    <!-- Month Selection -->
+    <select id="attPeriod" class="period-select">
+        @foreach (var p in allowedMonths)
+        {
+            <option value="@p.Year-@p.Month"
+                    selected="@(p.Year == Model.Year &&
+                               p.Month == Model.Month)">
+                @p.ToString("MMMM yyyy")
+            </option>
+        }
+    </select>
+
+    <!-- Team Selection -->
+    <select name="teamId">
+        <option value="">All Teams</option>
+        @foreach (var team in Model.Teams)
+        {
+            <option value="@team.TeamId"
+                    selected="@(Model.TeamId == team.TeamId)">
+                @team.Name
+            </option>
+        }
+    </select>
+
     <input type="search" name="q" value="@Model.Search" placeholder="Name or code" autocomplete="off" />
     @if (Model.Employees.Count > 0)
     {
@@ -63,7 +89,21 @@
             }
         </select>
     }
-    <button type="submit" class="btn primary">Apply</button>
+    @* <button type="submit" class="btn primary">Apply</button> *@
+
+    <input type="search"
+           name="q"
+           value="@Model.Search"
+           placeholder="Search employee..." />
+
+    <button type="submit" class="btn primary">
+        View Report
+    </button>
+    <button type="submit"
+            formaction="@Url.Action("ExportMonthlyExcel", "AttendanceReports")"
+            formmethod="get">
+        Download Excel
+    </button>
 </form>
 
 <div class="table-wrap">
@@ -174,6 +214,9 @@
             <span class="legend-item legend-absent">
                 <span class="legend-code">A</span> Absent
             </span>
+            <span class="legend-item">
+                <span class="legend-code">WO</span> Week Off
+            </span>
 
             <span class="legend-item legend-unmarked">
                 <span class="legend-code">·</span> Not Marked
@@ -236,7 +279,9 @@
 @functions {
     static string DayLetter(MonthlyDayCell cell)
     {
-        if (cell.IsWeekend && string.IsNullOrEmpty(cell.Status)) return "";
+        // if (cell.IsWeekend && string.IsNullOrEmpty(cell.Status)) return "";
+        if (cell.IsWeekend && string.IsNullOrEmpty(cell.Status))
+            return "WO";
         if (cell.IsHoliday && string.IsNullOrEmpty(cell.Status)) return "·";
         return cell.Status?.ToUpperInvariant() switch
         {

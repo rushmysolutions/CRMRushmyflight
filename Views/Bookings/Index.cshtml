@@ -251,9 +251,7 @@
                                    asp-route-id="@b.BookId"
                                    asp-route-page="@Model.Page"
                                    title="Comments">💬</a>
-                                @if (!restricted)
-                                {
-                                    @* New: Email (opens the email preview page with the "Send Email" button) *@
+                               
                                     <a class="icon-btn email"
                                        asp-action="Email"
                                        asp-route-id="@b.BookId"
@@ -262,7 +260,7 @@
                                        asp-action="ETicket"
                                        asp-route-id="@b.BookId"
                                        title="E-Ticket">🎫</a>
-                                }
+                               
                                 
                                 @* New: Clone (POST, because it creates a new booking) *@
                                @*  <form method="post" asp-action="Clone" asp-route-id="@b.BookId" class="inline-action"

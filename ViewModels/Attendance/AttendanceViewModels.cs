@@ -263,6 +263,9 @@ public class MonthlyReportViewModel
     public IReadOnlyList<MonthlySummaryRow> Rows { get; set; } = [];
     public IReadOnlyList<int> DayNumbers { get; set; } = [];
     public bool CanCloseMonth { get; set; }
+    public IReadOnlyList<TeamOption> Teams { get; set; } = [];
+    public int TeamId { get; set; }
+
 }
 
 public class CloseMonthViewModel

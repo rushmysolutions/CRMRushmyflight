@@ -1229,6 +1229,7 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
         bool canViewAll,
         bool canViewTeam,
         string? viewerRole,
+        int? teamId = null,
         string? search = null)
     {
         // ---- 1) Employees (one query) ----
@@ -1251,7 +1252,12 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
         {
             employeeQuery = employeeQuery.Where(e => e.EmployeeId == viewerEmployeeId);
         }
-
+        if (teamId.HasValue)
+        {
+            employeeQuery = employeeQuery.Where(
+                e => e.TeamId == teamId.Value
+            );
+        }
         if (!string.IsNullOrWhiteSpace(search))
         {
             var q = search.Trim();

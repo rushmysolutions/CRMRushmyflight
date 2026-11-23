@@ -104,7 +104,9 @@ public static class AttendanceAccess
         return role is AttendanceRoles.TeamLead
             or AttendanceRoles.SystemAdministrator
             or AttendanceRoles.Admin
+            or AttendanceRoles.Head
             or AttendanceRoles.HR;
+      
     }
 
     public static string GetLoginPortal(ClaimsPrincipal user) =>

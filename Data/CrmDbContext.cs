@@ -13,6 +13,7 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
     public DbSet<BookAttachment> Attachments => Set<BookAttachment>();
     public DbSet<Tfn> Tfns => Set<Tfn>();
     public DbSet<McoSupplier> McoSuppliers => Set<McoSupplier>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -206,6 +207,22 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
                 .HasColumnName("mcosupplierstatus")
                 .HasMaxLength(2)
                 .HasConversion(v => v ? "1" : "0", v => v == "1");
+        });
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.ToTable("tbl_notification");
+            entity.HasKey(e => e.NotificationId);
+            entity.Property(e => e.NotificationId)
+                .HasColumnName("notificationt_id")
+                .ValueGeneratedOnAdd();
+            entity.Property(e => e.Message)
+                .HasColumnName("message")
+                .HasColumnType("longtext");
+            entity.Property(e => e.CreatedDate)
+                .HasColumnName("createddate")
+                .HasColumnType("datetime")
+                .ValueGeneratedOnAdd()
+                .HasDefaultValueSql("current_timestamp()");
         });
     }
 }

@@ -19,6 +19,7 @@ namespace RushMyBookings.Crm.Services;
 public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDataService
 {
     private static readonly string[] AdminUserTypes = { "2" };
+    public const decimal NetMcoKeepRate = 0.90m; // Net MCO = Gross MCO - 10%
 
     private const string DbConnectedCacheKey = "crm:db-connected";
     private const string DashboardStatsCacheKey = "crm:dashboard-stats";
@@ -888,19 +889,37 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         db.Bookings.Add(booking);
         await db.SaveChangesAsync();
 
-        foreach (var passenger in passengers)
+        //foreach (var passenger in passengers)
+        //{
+        //    db.Passengers.Add(new PassengerList
+        //    {
+        //        BookingId = booking.BookId,
+        //        FirstName = passenger.FirstName,
+        //        MiddleName = passenger.MiddleName,
+        //        LastName = passenger.LastName,
+        //        Gender = passenger.Gender,
+        //        Dob = passenger.FormattedDob,
+        //        TicketNo = passenger.TicketNo
+        //    });
+        //}
+
+        //await db.SaveChangesAsync();
+
+        const string PaxSeparator = "~!";
+
+        string Join(Func<PassengerFormModel, string?> selector) =>
+            string.Join(PaxSeparator, passengers.Select(p => (selector(p) ?? string.Empty).Trim()));
+
+        db.Passengers.Add(new PassengerList
         {
-            db.Passengers.Add(new PassengerList
-            {
-                BookingId = booking.BookId,
-                FirstName = passenger.FirstName,
-                MiddleName = passenger.MiddleName,
-                LastName = passenger.LastName,
-                Gender = passenger.Gender,
-                Dob = passenger.FormattedDob,
-                TicketNo = passenger.TicketNo
-            });
-        }
+            BookingId = booking.BookId,
+            FirstName = Join(p => p.FirstName),
+            MiddleName = Join(p => p.MiddleName),
+            LastName = Join(p => p.LastName),
+            Gender = Join(p => p.Gender),
+            Dob = Join(p => p.FormattedDob),
+            TicketNo = Join(p => p.TicketNo)
+        });
 
         await db.SaveChangesAsync();
 
@@ -963,7 +982,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             ReferenceNo = booking.ReferenceNo,
             BookingLang = booking.BookingLang,
             CustomEmailSubject = booking.CustomEmailSubject,
-            FlightPnr = booking.FlightPnr ?? booking.FlightInfo,
+            FlightPnr = booking.FlightInfo,
             TravelDate = NormalizeDateForInput(booking.TravelDate),
             ReturnDate = NormalizeDateForInput(booking.ReturnDate),
             Tfn = booking.TravelPhoneNumber,
@@ -1093,10 +1112,10 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             {
                 throw new ArgumentException("Card number must contain 12 to 19 digits.");
             }
-            else if (!IsValidLuhnCardNumber(cardNumber))
-            {
-                throw new ArgumentException("Please enter a valid card number.");
-            }
+            //else if (!IsValidLuhnCardNumber(cardNumber))
+            //{
+            //    throw new ArgumentException("Please enter a valid card number.");
+            //}
             else
             {
                 booking.CardNumber = CardCrypto.EncryptCardNumber(cardNumber);
@@ -2341,4 +2360,181 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         return true;
     }
 
+
+    //public async Task<Models.DashboardViewModel> GetDashboardAsync(DateTime from, DateTime to)
+    //{
+    //    var fromStr = from.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    //    var toStr = to.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+    //    // Sirf zaroori columns load karo, baaki calculation memory mein
+    //    var raw = await db.Bookings.AsNoTracking()
+    //        .Where(b => b.IsHide == 0 && b.CreatedDate != null
+    //                 && string.Compare(b.CreatedDate, fromStr) >= 0
+    //                 && string.Compare(b.CreatedDate, toStr) < 0)
+    //        .Select(b => new { b.McoStatus, b.McoAmount, b.CreatedBy })
+    //        .ToListAsync();
+
+    //    var rows = raw.Select(r => new
+    //    {
+    //        Status = ((object?)r.McoStatus)?.ToString() ?? string.Empty,
+    //        Gross = Convert.ToDecimal((object?)r.McoAmount ?? 0m, CultureInfo.InvariantCulture),
+    //        CreatedBy = int.TryParse(r.CreatedBy, out var id) ? id : 0
+    //    }).ToList();
+
+    //    decimal Net(decimal gross) => Math.Round(gross * NetMcoKeepRate, 2);
+    //    int CountStatus(string code) => rows.Count(r => r.Status == code);
+
+    //    var pending = rows.Where(r => r.Status == McoStatus.Pending).ToList();
+    //    var grossAll = rows.Sum(r => r.Gross);
+    //    var pendingGross = pending.Sum(r => r.Gross);
+
+    //    var tiles = new DashboardTiles
+    //    {
+    //        Confirmed = CountStatus(McoStatus.Confirmed),
+    //        Refunded = CountStatus(McoStatus.RefundedMco),
+    //        Chargeback = CountStatus(McoStatus.Chargeback),
+    //        Pending = pending.Count,
+    //        Total = rows.Count,
+    //        TotalGrossMco = grossAll,
+    //        TotalNetMco = Net(grossAll),
+    //        PendingGrossMco = pendingGross,
+    //        PendingNetMco = Net(pendingGross)
+    //    };
+
+    //    var agents = await GetAllAgentsAsync();
+    //    var agentRows = agents.Select(a =>
+    //    {
+    //        var mine = rows.Where(r => r.CreatedBy == a.Id).ToList();
+    //        var gross = mine.Sum(r => r.Gross);
+    //        return new AgentPerformanceRow
+    //        {
+    //            AgentId = a.Id,
+    //            Name = a.Name,
+    //            Bookings = mine.Count,
+    //            Chargebacks = mine.Count(r => r.Status == McoStatus.Chargeback),
+    //            GrossMco = gross,
+    //            NetMco = Net(gross)
+    //        };
+    //    }).ToList();
+
+    //    var recent = await GetBookingsAsync(1, 10,
+    //        new BookingSearchFilter { DateFrom = fromStr, DateTo = toStr });
+
+    //    return new Models.DashboardViewModel
+    //    {
+    //        FromLocal = from,
+    //        ToLocal = to,
+    //        Tiles = tiles,
+    //        StatusLabels = McoStatus.All.Select(s => s.Label).ToList(),
+    //        StatusCounts = McoStatus.All.Select(s => CountStatus(s.Code)).ToList(),
+    //        Agents = agentRows,
+    //        RecentBookings = recent.Items
+    //    };
+    //}
+
+    public async Task<Models.DashboardViewModel> GetDashboardAsync(
+    DateTime from, DateTime to, BookingAccessScope? scope = null)
+    {
+        var ownOnly = scope?.OwnOnly == true;
+        var uid = string.IsNullOrWhiteSpace(scope?.UserId) ? "-1" : scope!.UserId!;
+
+        var fromStr = from.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        var toStr = to.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+        var query = db.Bookings.AsNoTracking()
+            .Where(b => b.IsHide == 0 && b.CreatedDate != null
+                     && string.Compare(b.CreatedDate, fromStr) >= 0
+                     && string.Compare(b.CreatedDate, toStr) < 0);
+
+        if (ownOnly)
+            query = query.Where(b => b.CreatedBy == uid);
+
+        var raw = await query
+     .Select(b => new { b.McoStatus, b.TicketStatus, b.McoAmount, b.CreatedBy })
+     .ToListAsync();
+
+        var rows = raw.Select(r => new
+        {
+            Status = ((object?)r.McoStatus)?.ToString() ?? string.Empty,
+            TicketStatus = ((object?)r.TicketStatus)?.ToString() ?? string.Empty,
+            Gross = Convert.ToDecimal((object?)r.McoAmount ?? 0m, CultureInfo.InvariantCulture),
+            CreatedBy = int.TryParse(r.CreatedBy, out var id) ? id : 0
+        }).ToList();
+
+       
+
+        const string ConfirmedCode = "1";
+        bool IsFullyConfirmed(string mco, string ticket) =>
+            mco == ConfirmedCode && ticket == ConfirmedCode;
+
+        decimal Net(decimal gross) => Math.Round(gross * NetMcoKeepRate, 2);
+        int CountStatus(string code) => rows.Count(r => r.Status == code);
+
+        var pending = rows.Where(r => r.Status == McoStatus.Pending).ToList();
+        var grossAll = rows.Sum(r => r.Gross);
+        var pendingGross = pending.Sum(r => r.Gross);
+
+        var tiles = new DashboardTiles
+        {
+            Confirmed = rows.Count(r => IsFullyConfirmed(r.Status, r.TicketStatus)),
+            Refunded = CountStatus(McoStatus.RefundedMco),
+            Chargeback = CountStatus(McoStatus.Chargeback),
+            Pending = pending.Count,
+            Total = rows.Count,
+            TotalGrossMco = grossAll,
+            TotalNetMco = Net(grossAll),
+            PendingGrossMco = pendingGross,
+            PendingNetMco = Net(pendingGross)
+        };
+
+        var agents = await GetAllAgentsAsync();
+        var visibleAgents = ownOnly
+        ? agents.Where(a => a.Id.ToString() == uid).ToList()   // 👈 sirf khud
+        : agents.ToList();
+
+
+        
+        var agentRows = visibleAgents.Select(a =>
+        {
+            var mineAll = rows.Where(r => r.CreatedBy == a.Id).ToList();
+
+            var mineConfirmed = mineAll
+                .Where(r => IsFullyConfirmed(r.Status, r.TicketStatus))
+                .ToList();
+
+            var gross = mineConfirmed.Sum(r => r.Gross);
+
+            return new AgentPerformanceRow
+            {
+                AgentId = a.Id,
+                Name = a.Name,
+                Bookings = mineConfirmed.Count,
+                Chargebacks = mineConfirmed.Count(r => r.Status == McoStatus.Chargeback),
+                GrossMco = gross,
+                NetMco = Net(gross)
+            };
+        }).ToList();
+
+        var recent = await GetBookingsAsync(1, 10,
+        new BookingSearchFilter { DateFrom = fromStr, DateTo = toStr },
+        scope: scope);
+
+        var notificationinfo = await db.Notifications.AsNoTracking().FirstOrDefaultAsync();
+
+        return new Models.DashboardViewModel
+        {
+            FromLocal = from,
+            ToLocal = to,
+            Tiles = tiles,
+            StatusLabels = McoStatus.All.Select(s => s.Label).ToList(),
+            StatusCounts = McoStatus.All.Select(s =>
+                s.Code == McoStatus.Confirmed
+                    ? rows.Count(r => IsFullyConfirmed(r.Status, r.TicketStatus))
+                    : CountStatus(s.Code)).ToList(),
+            Agents = agentRows,
+            RecentBookings = recent.Items,
+            AllnotificationMessage = notificationinfo.Message
+
+        };
+    }
 }
