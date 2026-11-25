@@ -129,6 +129,12 @@
                                    asp-controller="IpAccess" asp-action="Index">Allowed IPs</a>
                             }
 
+                            @if (AttendanceAccess.IsSystemAdministrator(User))
+                            {
+                                <a class="nav-link @(activeNav == "attendance-roles" ? "active" : "")"
+                                   asp-controller="RoleManagement" asp-action="Index">Role Management</a>
+                            }
+
                             @if (AttendanceAccess.CanCloseMonth(User))
                             {
                                 <a class="nav-link @(activeNav == "attendance-close" ? "active" : "")"
@@ -136,6 +142,31 @@
                             }
                         </div>
                     </details>
+
+                    @* Same Internal login — IT Staffing is an extra nav group, not a new portal *@
+                    @if (StaffingAccess.CanAccessStaffing(User))
+                    {
+                        <details class="nav-group" open>
+                            <summary class="nav-group-title">IT Staffing</summary>
+                            <div class="nav-sub">
+                                @if (StaffingAccess.CanViewOwnerDashboard(User))
+                                {
+                                    <a class="nav-link @(activeNav == "staffing-dashboard" ? "active" : "")"
+                                       asp-controller="Staffing" asp-action="Dashboard">Owner Dashboard</a>
+                                }
+                                <a class="nav-link @(activeNav == "staffing-companies" ? "active" : "")"
+                                   asp-controller="Staffing" asp-action="Companies">Companies</a>
+                                <a class="nav-link @(activeNav == "staffing-activities" ? "active" : "")"
+                                   asp-controller="Staffing" asp-action="Activities">Activities</a>
+                                <a class="nav-link @(activeNav == "staffing-meetings" ? "active" : "")"
+                                   asp-controller="Staffing" asp-action="Meetings">Meetings</a>
+                                <a class="nav-link @(activeNav == "staffing-tasks" ? "active" : "")"
+                                   asp-controller="Staffing" asp-action="Tasks">Follow-ups</a>
+                                <a class="nav-link @(activeNav == "staffing-reports" ? "active" : "")"
+                                   asp-controller="Staffing" asp-action="Reports">Reports</a>
+                            </div>
+                        </details>
+                    }
                 }
             </nav>
             @if (User.Identity?.IsAuthenticated == true)

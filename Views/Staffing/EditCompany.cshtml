@@ -1,0 +1,75 @@
+@model StaffingAccountEditViewModel
+@{
+    var isNew = Model.AccountId == 0;
+    ViewData["Title"] = isNew ? "Add company" : "Edit company";
+    ViewData["ActiveNav"] = "staffing-companies";
+}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    IT Staffing&nbsp;/&nbsp;<a asp-action="Companies">Companies</a>&nbsp;/&nbsp;@(isNew ? "Add" : "Edit")
+</nav>
+
+<header class="page-header">
+    <h2>@(isNew ? "Add company" : "Edit company")</h2>
+</header>
+
+<section class="form-section form-common">
+    <form method="post" asp-action="@(isNew ? "CreateCompany" : "EditCompany")">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="AccountId" />
+        <div asp-validation-summary="ModelOnly" class="alert"></div>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label asp-for="CompanyName"></label>
+                <input asp-for="CompanyName" />
+                <span asp-validation-for="CompanyName" class="field-error"></span>
+            </div>
+            <div class="form-field">
+                <label asp-for="Website"></label>
+                <input asp-for="Website" placeholder="https://…" />
+            </div>
+            <div class="form-field">
+                <label asp-for="Industry"></label>
+                <input asp-for="Industry" />
+            </div>
+            <div class="form-field">
+                <label asp-for="AccountType"></label>
+                <select asp-for="AccountType" asp-items="Model.AccountTypeOptions"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="City"></label>
+                <input asp-for="City" />
+            </div>
+            <div class="form-field">
+                <label asp-for="Source"></label>
+                <input asp-for="Source" />
+            </div>
+            <div class="form-field">
+                <label asp-for="AssignedBdmEmployeeId"></label>
+                <select asp-for="AssignedBdmEmployeeId" asp-items="Model.BdmOptions"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="PipelineStage"></label>
+                <select asp-for="PipelineStage" asp-items="Model.StageOptions"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="Status"></label>
+                <select asp-for="Status" asp-items="Model.StatusOptions"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="Priority"></label>
+                <select asp-for="Priority" asp-items="Model.PriorityOptions"></select>
+            </div>
+            <div class="form-field" style="grid-column: 1 / -1;">
+                <label asp-for="Notes"></label>
+                <textarea asp-for="Notes" rows="3"></textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn primary">Save</button>
+            <a class="btn" asp-action="Companies">Cancel</a>
+        </div>
+    </form>
+</section>

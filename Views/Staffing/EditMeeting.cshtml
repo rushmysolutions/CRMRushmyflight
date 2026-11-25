@@ -1,0 +1,71 @@
+@model StaffingMeetingEditViewModel
+@{
+    var isNew = Model.MeetingId == 0;
+    ViewData["Title"] = isNew ? "Schedule meeting" : "Edit meeting";
+    ViewData["ActiveNav"] = "staffing-meetings";
+}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    IT Staffing&nbsp;/&nbsp;<a asp-action="Meetings">Meetings</a>&nbsp;/&nbsp;@(isNew ? "Schedule" : "Edit")
+</nav>
+
+<header class="page-header">
+    <h2>@(isNew ? "Schedule meeting" : "Edit meeting")</h2>
+    <p>Leave Outcome empty to keep it Scheduled. Enter Outcome to mark Completed.</p>
+</header>
+
+<section class="form-section form-common">
+    <form method="post" asp-action="SaveMeeting">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="MeetingId" />
+        <div asp-validation-summary="ModelOnly" class="alert"></div>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label>Company</label>
+                <select asp-for="AccountId" asp-items="Model.AccountOptions"></select>
+            </div>
+            <div class="form-field">
+                <label>Contact</label>
+                <select asp-for="ContactId" asp-items="Model.ContactOptions"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="PlannedAt"></label>
+                <input asp-for="PlannedAt" type="datetime-local" />
+            </div>
+            <div class="form-field">
+                <label asp-for="ActualAt"></label>
+                <input asp-for="ActualAt" type="datetime-local" />
+            </div>
+            <div class="form-field">
+                <label asp-for="VenueOrUrl"></label>
+                <input asp-for="VenueOrUrl" />
+            </div>
+            <div class="form-field">
+                <label asp-for="Attendees"></label>
+                <input asp-for="Attendees" />
+            </div>
+            <div class="form-field" style="grid-column: 1 / -1;">
+                <label asp-for="Purpose"></label>
+                <input asp-for="Purpose" required />
+            </div>
+            <div class="form-field" style="grid-column: 1 / -1;">
+                <label asp-for="Outcome"></label>
+                <textarea asp-for="Outcome" rows="3" placeholder="Required to complete the meeting"></textarea>
+            </div>
+            <div class="form-field">
+                <label asp-for="ActionItems"></label>
+                <input asp-for="ActionItems" />
+            </div>
+            <div class="form-field">
+                <label asp-for="FollowUpDate"></label>
+                <input asp-for="FollowUpDate" type="date" />
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn primary">Save</button>
+            <a class="btn" asp-action="Meetings">Cancel</a>
+        </div>
+    </form>
+</section>

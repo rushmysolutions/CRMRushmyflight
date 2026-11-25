@@ -1,0 +1,100 @@
+@model OwnerDashboardViewModel
+@{
+    ViewData["Title"] = "Owner Dashboard";
+    ViewData["ActiveNav"] = "staffing-dashboard";
+    var maxFunnel = Model.Funnel.Count == 0 ? 1 : Math.Max(1, Model.Funnel.Max(f => f.Count));
+}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">IT Staffing&nbsp;/&nbsp;Owner Dashboard</nav>
+
+<header class="page-header">
+    <h2>IT Staffing — Owner Dashboard</h2>
+    <p>Counts come from saved CRM records (not typed KPIs). System Administrator only.</p>
+</header>
+
+<form method="get" class="filters" style="margin-bottom: 16px;">
+    <label>From <input type="date" name="from" value="@Model.FromDate.ToString("yyyy-MM-dd")" /></label>
+    <label>To <input type="date" name="to" value="@Model.ToDate.ToString("yyyy-MM-dd")" /></label>
+    <select name="bdmId" asp-items="Model.BdmOptions"></select>
+    <select name="accountType">
+        <option value="">All types</option>
+        @foreach (var o in Model.AccountTypeOptions)
+        {
+            if (o.Selected)
+            {
+                <option value="@o.Value" selected>@o.Text</option>
+            }
+            else
+            {
+                <option value="@o.Value">@o.Text</option>
+            }
+        }
+    </select>
+    <button type="submit" class="btn primary">Apply</button>
+</form>
+
+<div class="stats-grid">
+    <a class="stat-card" asp-action="Companies" style="text-decoration:none;color:inherit;">
+        <span>Companies approached</span>
+        <strong>@Model.CompaniesApproached</strong>
+    </a>
+    <a class="stat-card" asp-action="DashboardMeetings"
+       asp-route-from="@Model.FromDate.ToString("yyyy-MM-dd")"
+       asp-route-to="@Model.ToDate.ToString("yyyy-MM-dd")"
+       asp-route-bdmId="@Model.BdmEmployeeId"
+       style="text-decoration:none;color:inherit;">
+        <span>Client meetings</span>
+        <strong>@Model.ClientMeetingsCompleted</strong>
+    </a>
+    <div class="stat-card">
+        <span>Vendor approvals</span>
+        <strong>@Model.VendorApprovals</strong>
+    </div>
+    <div class="stat-card">
+        <span>Job requirements (stage)</span>
+        <strong>@Model.OpenRequirements</strong>
+    </div>
+    <a class="stat-card" asp-action="Tasks" asp-route-overdueOnly="true" style="text-decoration:none;color:inherit;">
+        <span>Overdue follow-ups</span>
+        <strong>@Model.OverdueFollowUps</strong>
+    </a>
+</div>
+
+<section class="panel" style="margin-top: 16px;">
+    <h3>Client acquisition funnel</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Pipeline stage</th><th>Count</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var f in Model.Funnel)
+            {
+                var pct = (int)Math.Round(100.0 * f.Count / maxFunnel);
+                <tr>
+                    <td>@f.Label</td>
+                    <td>@f.Count</td>
+                    <td>
+                        <div style="background:#eee;height:10px;border-radius:4px;min-width:120px;">
+                            <div style="background:#ed4214;height:10px;width:@(pct)%;border-radius:4px;"></div>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@if (Model.Alerts.Count > 0)
+{
+    <section class="panel" style="margin-top: 16px;">
+        <h3>Alerts</h3>
+        <ul>
+            @foreach (var alert in Model.Alerts)
+            {
+                <li>@alert</li>
+            }
+        </ul>
+    </section>
+}

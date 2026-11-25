@@ -1,0 +1,92 @@
+@model RolePermissionEditViewModel?
+@{
+    ViewData["Title"] = "Role Management";
+    ViewData["ActiveNav"] = "attendance-roles";
+}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">Attendance&nbsp;/&nbsp;Role Management</nav>
+
+@if (TempData["AttendanceSuccess"] is string ok)
+{
+    <div class="success-alert">@ok</div>
+}
+@if (TempData["AttendanceError"] is string err)
+{
+    <div class="alert">@err</div>
+}
+
+<header class="page-header">
+    <h2>Role Management</h2>
+    <p>Choose a role and tick the modules it can use. System Administrator always has everything.</p>
+</header>
+
+@if (Model is null)
+{
+    <p class="muted">Nothing to show. Run <code>Scripts/RolePermissions_Schema.sql</code> on the attendance database first.</p>
+}
+else
+{
+    <section class="panel" style="margin-bottom: 20px;">
+        <form method="get" asp-action="Index" class="filters" style="flex-wrap:wrap; align-items:flex-end;">
+            <label>
+                Role
+                <select name="roleId" onchange="this.form.submit()">
+                    @foreach (var r in Model.Roles)
+                    {
+                        if (r.RoleId == Model.RoleId)
+                        {
+                            <option value="@r.RoleId" selected>@r.DisplayName</option>
+                        }
+                        else
+                        {
+                            <option value="@r.RoleId">@r.DisplayName</option>
+                        }
+                    }
+                </select>
+            </label>
+        </form>
+    </section>
+
+    <form asp-action="Save" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="roleId" value="@Model.RoleId" />
+
+        @if (Model.IsSystemAdministrator)
+        {
+            <div class="panel" style="margin-bottom: 16px;">
+                <p class="muted" style="margin:0;">
+                    <strong>@Model.RoleDisplayName</strong> always has all permissions. This role cannot be edited.
+                </p>
+            </div>
+        }
+
+        @foreach (var group in Model.Groups)
+        {
+            <section class="panel" style="margin-bottom: 16px;">
+                <h3 style="margin-top:0;">@group.ModuleGroup</h3>
+                <div style="display:grid; gap:8px;">
+                    @foreach (var item in group.Items)
+                    {
+                        <label style="display:flex; align-items:center; gap:10px; cursor:@(Model.IsSystemAdministrator ? "default" : "pointer");">
+                            <input type="checkbox"
+                                   name="permissions"
+                                   value="@item.PermissionCode"
+                                   @(item.IsGranted ? "checked" : null)
+                                   @(Model.IsSystemAdministrator ? "disabled" : null) />
+                            <span>@item.DisplayName</span>
+                            <code class="muted" style="font-size:0.85em;">@item.PermissionCode</code>
+                        </label>
+                    }
+                </div>
+            </section>
+        }
+
+        @if (!Model.IsSystemAdministrator)
+        {
+            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <button type="submit" class="btn primary">Save permissions</button>
+                <span class="muted">After saving, users with this role should sign out and sign in again.</span>
+            </div>
+        }
+    </form>
+}

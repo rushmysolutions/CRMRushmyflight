@@ -101,7 +101,13 @@ public class AttendanceController(IAttendanceService attendance) : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ToggleOptInOut(string? status)
+    public async Task<IActionResult> ToggleOptInOut(
+        string? status,
+        string? workMode = null,
+        int? linkedStaffingAccountId = null,
+        int? linkedStaffingMeetingId = null,
+        string? dailyPlan = null,
+        string? endOfDaySummary = null)
     {
         var denied = RequireAttendanceEmployee();
         if (denied is not null)
@@ -110,7 +116,8 @@ public class AttendanceController(IAttendanceService attendance) : Controller
         }
 
         var employeeId = AttendanceAccess.GetEmployeeId(User)!.Value;
-        var result = await attendance.ToggleOptInOutAsync(employeeId, status);
+        var result = await attendance.ToggleOptInOutAsync(
+            employeeId, status, workMode, linkedStaffingAccountId, linkedStaffingMeetingId, dailyPlan, endOfDaySummary);
         TempData[result.Ok ? "AttendanceSuccess" : "AttendanceError"] = result.Message;
 
         var today = (await attendance.ResolveWorkDayAsync(employeeId)).AttendanceDate;

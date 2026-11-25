@@ -31,6 +31,20 @@ public class DailyAttendance
     [MaxLength(20)]
     public string Source { get; set; } = "Self";
 
+    /// <summary>Office / ClientVisit / RemoteBd / Leave — used by staffing BDMs.</summary>
+    [MaxLength(30)]
+    public string? WorkMode { get; set; }
+
+    public int? LinkedStaffingAccountId { get; set; }
+
+    public int? LinkedStaffingMeetingId { get; set; }
+
+    [MaxLength(1000)]
+    public string? DailyPlan { get; set; }
+
+    [MaxLength(1000)]
+    public string? EndOfDaySummary { get; set; }
+
     public Employee? Employee { get; set; }
 
     public bool HasOptedIn => OptInTime.HasValue;

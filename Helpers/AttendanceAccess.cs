@@ -26,88 +26,112 @@ public static class AttendanceAccess
     public static bool HasAttendanceAccess(ClaimsPrincipal user) =>
         GetEmployeeId(user).HasValue;
 
-    /// <summary>Employees, teams, departments, designations, holidays, HR day overrides.</summary>
-    public static bool CanManageEmployees(ClaimsPrincipal user)
-    {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.SystemAdministrator
-            or AttendanceRoles.Admin
-            or AttendanceRoles.HR;
-    }
-
-    /// <summary>Allowed IPs — System Administrator and Administrator only.</summary>
-    public static bool CanManageIpAddresses(ClaimsPrincipal user)
-    {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.SystemAdministrator or AttendanceRoles.Admin;
-    }
-
-    /// <summary>
-    /// "No fixed shift" for a team — System Administrator and Administrator only.
-    /// HR can edit week-offs / assign a normal shift, but cannot make a team flexible.
-    /// </summary>
-    public static bool CanSetFlexibleTiming(ClaimsPrincipal user)
-    {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.SystemAdministrator or AttendanceRoles.Admin;
-    }
-
-    /// <summary>Close / lock / unlock month — System Administrator only.</summary>
-    public static bool CanCloseMonth(ClaimsPrincipal user)
-    {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.SystemAdministrator;
-    }
-
-    public static bool CanViewAll(ClaimsPrincipal user)
-    {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.SystemAdministrator
-            or AttendanceRoles.Admin
-            or AttendanceRoles.HR
-            or AttendanceRoles.Head;
-    }
-
-    public static bool CanViewTeam(ClaimsPrincipal user)
-    {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.TeamLead
-            or AttendanceRoles.SystemAdministrator
-            or AttendanceRoles.Admin
-            or AttendanceRoles.HR
-            or AttendanceRoles.Head;
-    }
-
     public static bool IsSystemAdministrator(ClaimsPrincipal user)
     {
         var role = GetAttendanceRole(user);
         return string.Equals(role, AttendanceRoles.SystemAdministrator, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Shifts, team/employee schedules, full roster — SysAdmin / Admin / HR.</summary>
-    public static bool CanManageAllRosters(ClaimsPrincipal user)
+    /// <summary>
+    /// Checks the attendance_permissions claim (CSV set at login).
+    /// SysAdmin always true. If claim is missing, uses the old hardcoded role rules.
+    /// </summary>
+    public static bool HasPermission(ClaimsPrincipal user, string permissionCode)
     {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.SystemAdministrator
-            or AttendanceRoles.Admin
-            or AttendanceRoles.HR;
+        if (IsSystemAdministrator(user))
+            return true;
+
+        var csv = user.FindFirstValue(PermissionCodes.ClaimType);
+        if (!string.IsNullOrWhiteSpace(csv))
+        {
+            foreach (var part in csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (string.Equals(part, permissionCode, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+
+            return false;
+        }
+
+        // No claim yet (old session or tables not created) — keep previous hardcoded rules
+        return LegacyRoleHasPermission(GetAttendanceRole(user), permissionCode);
     }
 
-    /// <summary>
-    /// Roster page access.
-    /// SysAdmin / Admin / HR → all teams.
-    /// Team Lead → own team week-offs only (no shift templates).
-    /// </summary>
-    public static bool CanManageTeamRoster(ClaimsPrincipal user)
-    {
-        var role = GetAttendanceRole(user);
-        return role is AttendanceRoles.TeamLead
-            or AttendanceRoles.SystemAdministrator
-            or AttendanceRoles.Admin
-            or AttendanceRoles.Head
-            or AttendanceRoles.HR;
-      
-    }
+    private static bool LegacyRoleHasPermission(string? role, string permissionCode) =>
+        permissionCode switch
+        {
+            PermissionCodes.ManageEmployees =>
+                role is AttendanceRoles.Admin or AttendanceRoles.HR,
+
+            PermissionCodes.ManageIpAddresses =>
+                role is AttendanceRoles.Admin,
+
+            PermissionCodes.SetFlexibleTiming =>
+                role is AttendanceRoles.Admin,
+
+            PermissionCodes.CloseMonth =>
+                false,
+
+            PermissionCodes.ViewAll =>
+                role is AttendanceRoles.Admin or AttendanceRoles.HR or AttendanceRoles.Head,
+
+            PermissionCodes.ViewTeam =>
+                role is AttendanceRoles.TeamLead or AttendanceRoles.Admin
+                    or AttendanceRoles.HR or AttendanceRoles.Head,
+
+            PermissionCodes.ManageAllRosters =>
+                role is AttendanceRoles.Admin or AttendanceRoles.HR,
+
+            PermissionCodes.ManageTeamRoster =>
+                role is AttendanceRoles.TeamLead or AttendanceRoles.Admin
+                    or AttendanceRoles.Head or AttendanceRoles.HR,
+
+            PermissionCodes.SkipIpRestriction =>
+                false,
+
+            PermissionCodes.MarkOwnAttendance =>
+                role is AttendanceRoles.Employee or AttendanceRoles.TeamLead
+                    or AttendanceRoles.HR or AttendanceRoles.Head or AttendanceRoles.Admin
+                    or AttendanceRoles.StaffingBdm or AttendanceRoles.StaffingBdManager,
+
+            PermissionCodes.AccessStaffing =>
+                role is AttendanceRoles.StaffingBdm or AttendanceRoles.StaffingBdManager,
+
+            PermissionCodes.ViewOwnerDashboard =>
+                false,
+
+            PermissionCodes.ViewAllStaffingAccounts =>
+                role is AttendanceRoles.StaffingBdManager,
+
+            _ => false
+        };
+
+    public static bool CanManageEmployees(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.ManageEmployees);
+
+    public static bool CanManageIpAddresses(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.ManageIpAddresses);
+
+    public static bool CanSetFlexibleTiming(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.SetFlexibleTiming);
+
+    public static bool CanCloseMonth(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.CloseMonth);
+
+    public static bool CanViewAll(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.ViewAll);
+
+    public static bool CanViewTeam(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.ViewTeam);
+
+    public static bool CanManageAllRosters(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.ManageAllRosters);
+
+    public static bool CanManageTeamRoster(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.ManageTeamRoster);
+
+    public static bool CanSkipIpRestriction(ClaimsPrincipal user) =>
+        HasPermission(user, PermissionCodes.SkipIpRestriction);
 
     public static string GetLoginPortal(ClaimsPrincipal user) =>
         user.FindFirstValue(AttendanceClaimTypes.LoginPortal) ?? LoginPortals.Crm;
@@ -126,6 +150,8 @@ public static class AttendanceAccess
         AttendanceRoles.HR => "HR",
         AttendanceRoles.Head => "Head",
         AttendanceRoles.Employee => "Employee",
+        AttendanceRoles.StaffingBdm => "Staffing BDM",
+        AttendanceRoles.StaffingBdManager => "Staffing BD Manager",
         _ => role ?? "—"
     };
 }

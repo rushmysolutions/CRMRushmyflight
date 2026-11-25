@@ -9,6 +9,12 @@ public static class AttendanceRoles
     public const string HR = "HR";
     public const string Head = "Head";
 
+    /// <summary>IT Staffing — Business Development Manager (own accounts).</summary>
+    public const string StaffingBdm = "StaffingBdm";
+
+    /// <summary>IT Staffing — BD Manager (team pipeline review).</summary>
+    public const string StaffingBdManager = "StaffingBdManager";
+
     public static readonly string[] All =
     [
         SystemAdministrator,
@@ -16,7 +22,9 @@ public static class AttendanceRoles
         Employee,
         TeamLead,
         HR,
-        Head
+        Head,
+        StaffingBdm,
+        StaffingBdManager
     ];
 
     /// <summary>Roles excluded from team/monthly staff lists (not day-to-day attendees).</summary>
@@ -28,7 +36,26 @@ public static class AttendanceRoles
     public const string ViewTeam = TeamLead + "," + HR + "," + Head + "," + Admin + "," + SystemAdministrator;
     public const string ViewAll = HR + "," + Head + "," + Admin + "," + SystemAdministrator;
     public const string CloseMonth = SystemAdministrator;
-    public const string MarkOwn = Employee + "," + TeamLead + "," + HR + "," + Head + "," + Admin + "," + SystemAdministrator;
+    public const string MarkOwn = Employee + "," + TeamLead + "," + HR + "," + Head + "," + Admin + "," + SystemAdministrator + "," + StaffingBdm + "," + StaffingBdManager;
+}
+
+public static class AttendanceWorkModes
+{
+    public const string Office = "Office";
+    public const string ClientVisit = "ClientVisit";
+    public const string RemoteBd = "RemoteBd";
+    public const string Leave = "Leave";
+
+    public static readonly string[] All = [Office, ClientVisit, RemoteBd, Leave];
+
+    public static string DisplayName(string? mode) => mode switch
+    {
+        Office => "Office",
+        ClientVisit => "Client visit",
+        RemoteBd => "Remote BD",
+        Leave => "Leave",
+        _ => mode ?? "—"
+    };
 }
 
 public static class AttendanceClaimTypes

@@ -5,14 +5,14 @@ using RushMyBookings.Crm.Services;
 namespace RushMyBookings.Crm.Middleware;
 
 /// <summary>
-/// IP allow-list for everyone except System Administrator.
-/// Login/Logout stay reachable from any IP so a System Administrator can sign in.
+/// IP allow-list for everyone except roles with SkipIpRestriction (SysAdmin always has it).
+/// Login/Logout stay reachable from any IP so admins can sign in.
 /// </summary>
 public class IpRestrictionMiddleware(RequestDelegate next, ILogger<IpRestrictionMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context, IIpAccessService ipAccess)
     {
-        if (AttendanceAccess.IsSystemAdministrator(context.User) || IsAccountAuthPath(context.Request.Path))
+        if (AttendanceAccess.CanSkipIpRestriction(context.User) || IsAccountAuthPath(context.Request.Path))
         {
             await next(context);
             return;
@@ -23,7 +23,6 @@ public class IpRestrictionMiddleware(RequestDelegate next, ILogger<IpRestriction
         try
         {
             allowed = await ipAccess.IsClientAllowedAsync(clientIp);
-            allowed = true;
         }
         catch (Exception ex)
         {

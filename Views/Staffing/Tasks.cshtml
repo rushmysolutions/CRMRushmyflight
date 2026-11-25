@@ -1,0 +1,69 @@
+@model IReadOnlyList<StaffingTaskListItem>
+@{
+    ViewData["Title"] = "Follow-ups";
+    ViewData["ActiveNav"] = "staffing-tasks";
+    bool overdueOnly = ViewBag.OverdueOnly as bool? ?? false;
+}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">IT Staffing&nbsp;/&nbsp;Follow-ups</nav>
+
+@if (TempData["StaffingSuccess"] is string ok)
+{
+    <div class="success-alert">@ok</div>
+}
+
+<header class="page-header row">
+    <div>
+        <h2>Follow-ups</h2>
+        <p>Open tasks with due dates — overdue items show here and on the owner dashboard</p>
+    </div>
+    <div class="filters">
+        <a class="btn" asp-action="Tasks" asp-route-overdueOnly="false">All open</a>
+        <a class="btn @(overdueOnly ? "primary" : "")" asp-action="Tasks" asp-route-overdueOnly="true">Overdue only</a>
+        <a class="btn primary" asp-action="CreateTask">+ Create follow-up</a>
+    </div>
+</header>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Due</th>
+                <th>Company</th>
+                <th>Title</th>
+                <th>Priority</th>
+                <th>Owner</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var t in Model)
+        {
+            <tr>
+                <td>@t.DueDate.ToString("yyyy-MM-dd") @(t.IsOverdue ? "(overdue)" : "")</td>
+                <td><a asp-action="Company" asp-route-id="@t.AccountId">@t.AccountName</a></td>
+                <td>@t.Title</td>
+                <td>@t.Priority</td>
+                <td>@t.OwnerName</td>
+                <td>@t.Status</td>
+                <td>
+                    @if (t.Status == StaffingTaskStatuses.Open)
+                    {
+                        <form method="post" asp-action="CompleteTask" style="display:inline;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="taskId" value="@t.TaskId" />
+                            <input type="hidden" name="accountId" value="@t.AccountId" />
+                            <button type="submit" class="btn">Done</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="7">No follow-ups.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

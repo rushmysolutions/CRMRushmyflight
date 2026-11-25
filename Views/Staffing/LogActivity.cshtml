@@ -1,0 +1,71 @@
+@model StaffingActivityEditViewModel
+@{
+    ViewData["Title"] = "Log activity";
+    ViewData["ActiveNav"] = "staffing-activities";
+}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    IT Staffing&nbsp;/&nbsp;<a asp-action="Activities">Activities</a>&nbsp;/&nbsp;Log
+</nav>
+
+<header class="page-header">
+    <h2>Log activity</h2>
+</header>
+
+<section class="form-section form-common">
+    <form method="post" asp-action="LogActivity">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="alert"></div>
+
+        <div class="form-grid">
+            <div class="form-field">
+                <label>Company</label>
+                <select asp-for="AccountId" asp-items="Model.AccountOptions"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="ActivityType"></label>
+                <select asp-for="ActivityType" asp-items="Model.ActivityTypeOptions"></select>
+            </div>
+            <div class="form-field">
+                <label>Contact</label>
+                <select asp-for="ContactId" asp-items="Model.ContactOptions"></select>
+            </div>
+            <div class="form-field">
+                <label asp-for="ActivityAt"></label>
+                <input asp-for="ActivityAt" type="datetime-local" />
+            </div>
+            <div class="form-field">
+                <label asp-for="Channel"></label>
+                <input asp-for="Channel" />
+            </div>
+            <div class="form-field">
+                <label asp-for="Outcome"></label>
+                <input asp-for="Outcome" />
+            </div>
+            <div class="form-field" style="grid-column: 1 / -1;">
+                <label asp-for="Summary"></label>
+                <textarea asp-for="Summary" rows="3" required></textarea>
+            </div>
+            <div class="form-field">
+                <label asp-for="SupportingLink"></label>
+                <input asp-for="SupportingLink" />
+            </div>
+            <div class="form-field">
+                <label asp-for="NextStep"></label>
+                <input asp-for="NextStep" />
+            </div>
+            <div class="form-field">
+                <label asp-for="NextDueDate"></label>
+                <input asp-for="NextDueDate" type="date" />
+            </div>
+            <div class="form-field">
+                <label><input asp-for="IsSelfReported" /> Self-reported</label>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn primary">Save</button>
+            <a class="btn" asp-action="Activities">Cancel</a>
+        </div>
+    </form>
+</section>

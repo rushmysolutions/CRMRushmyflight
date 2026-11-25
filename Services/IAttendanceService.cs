@@ -68,7 +68,15 @@ public interface IAttendanceService
     /// Opt-in / opt-out for today. Pass status on opt-in (Present, WFH, HalfDay).
     /// Leave is handled by MarkOwnStatusAsync (no opt-in needed).
     /// </summary>
-    Task<(bool Ok, string Message)> ToggleOptInOutAsync(int employeeId, string? status = null);
+    /// <param name="workMode">Optional Office / ClientVisit / RemoteBd / Leave (staffing BDMs).</param>
+    Task<(bool Ok, string Message)> ToggleOptInOutAsync(
+        int employeeId,
+        string? status = null,
+        string? workMode = null,
+        int? linkedStaffingAccountId = null,
+        int? linkedStaffingMeetingId = null,
+        string? dailyPlan = null,
+        string? endOfDaySummary = null);
 
     /// <summary>Employee marks Leave (or updates status before opt-in) for today.</summary>
     Task<(bool Ok, string Message)> MarkOwnStatusAsync(int employeeId, string status);

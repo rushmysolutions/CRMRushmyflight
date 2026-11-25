@@ -1142,19 +1142,46 @@ a.link {
 /* -- Login -- */
 .login-body {
     min-height: 100vh;
+    margin: 0;
+    background-color: #00505a;
+}
+
+/* Split CRM brand artwork + sign-in form */
+.login-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(360px, 460px);
+}
+
+.login-hero {
+    min-height: 100vh;
+    background-color: #00505a;
+    background-image: url("/images/login-bg.jpg");
+    background-repeat: no-repeat;
+    background-position: center top;
+    background-size: cover;
+}
+
+.login-panel {
     display: grid;
     place-items: center;
-    padding: 24px;
-    background: radial-gradient(700px 420px at 15% 10%, rgba(237, 66, 20, 0.22), transparent 65%), radial-gradient(600px 400px at 90% 95%, rgba(255, 122, 69, 0.12), transparent 65%), linear-gradient(160deg, #13161d, #1d2129 55%, #12151b);
+    padding: 32px 28px;
+    background: linear-gradient(180deg, #f4f6f8 0%, #eef1f4 100%);
 }
 
 .login-card {
-    width: min(420px, 100%);
+    width: min(400px, 100%);
     background: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.6);
+    border: 1px solid #e4e8ef;
     border-radius: 22px;
     padding: 32px;
-    box-shadow: 0 40px 80px -24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    box-shadow: 0 24px 48px -20px rgba(0, 40, 48, 0.28);
+}
+
+/* Fallback if shell markup is missing */
+.login-body > .login-card {
+    margin: 32px 5vw 32px auto;
+    background-color: #fff;
 }
 
 .login-brand {
@@ -3122,13 +3149,28 @@ a:focus-visible,
         overflow-x: auto;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
-        align-items: flex-start;
+    }
+
+    .login-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(160px, 28vh) 1fr;
+    }
+
+    .login-hero {
+        min-height: 160px;
+        background-position: center top;
+        background-size: cover;
+    }
+
+    .login-panel {
+        place-items: start center;
+        padding: 20px 16px 32px;
     }
 
     .login-card {
         padding: 22px 18px;
         border-radius: 18px;
-        margin: 12px 0;
+        margin: 0;
     }
 
     .att-cal-cell .day-status {

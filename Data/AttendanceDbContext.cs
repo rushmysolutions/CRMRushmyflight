@@ -14,6 +14,8 @@ public class AttendanceDbContext(DbContextOptions<AttendanceDbContext> options) 
     public DbSet<Holiday> Holidays => Set<Holiday>();
     public DbSet<AllowedIpAddress> AllowedIpAddresses => Set<AllowedIpAddress>();
     public DbSet<Role> Roles => Set<Role>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<ShiftTemplate> ShiftTemplates => Set<ShiftTemplate>();
     public DbSet<TeamSchedule> TeamSchedules => Set<TeamSchedule>();
     public DbSet<EmployeeSchedule> EmployeeSchedules => Set<EmployeeSchedule>();
@@ -130,6 +132,30 @@ public class AttendanceDbContext(DbContextOptions<AttendanceDbContext> options) 
             e.Property(x => x.Code).IsRequired().HasMaxLength(30);
             e.HasIndex(x => x.Code).IsUnique();
             e.Property(x => x.DisplayName).IsRequired().HasMaxLength(80);
+        });
+
+        modelBuilder.Entity<Permission>(e =>
+        {
+            e.ToTable("Permissions");
+            e.HasKey(x => x.PermissionCode);
+            e.Property(x => x.PermissionCode).IsRequired().HasMaxLength(50);
+            e.Property(x => x.DisplayName).IsRequired().HasMaxLength(100);
+            e.Property(x => x.ModuleGroup).IsRequired().HasMaxLength(40);
+        });
+
+        modelBuilder.Entity<RolePermission>(e =>
+        {
+            e.ToTable("RolePermissions");
+            e.HasKey(x => new { x.RoleId, x.PermissionCode });
+            e.Property(x => x.PermissionCode).IsRequired().HasMaxLength(50);
+            e.HasOne(x => x.Role)
+                .WithMany()
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Permission)
+                .WithMany()
+                .HasForeignKey(x => x.PermissionCode)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ShiftTemplate>(e =>

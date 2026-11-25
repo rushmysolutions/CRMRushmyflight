@@ -208,6 +208,13 @@
                     <p class="muted">Click Opt-out when you finish. If you forget, the day becomes Half Day.</p>
                     <form asp-action="ToggleOptInOut" method="post">
                         @Html.AntiForgeryToken()
+                        @if (StaffingAccess.CanAccessStaffing(User))
+                        {
+                            <div class="form-field">
+                                <label for="endOfDaySummary">End-of-day summary (optional)</label>
+                                <input id="endOfDaySummary" name="endOfDaySummary" placeholder="What you completed today" />
+                            </div>
+                        }
                         <button type="submit" class="btn primary opt-btn opt-btn-out"
                                 onclick="return confirm('Opt out for today?');">
                             Opt-out
@@ -244,6 +251,24 @@
                             }
                         </select>
                     </div>
+
+                    @if (StaffingAccess.CanAccessStaffing(User))
+                    {
+                        <div class="form-field">
+                            <label for="workMode">Work mode</label>
+                            <select id="workMode" name="workMode" form="optInForm">
+                                @foreach (var m in AttendanceWorkModes.All)
+                                {
+                                    <option value="@m">@AttendanceWorkModes.DisplayName(m)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="dailyPlan">Daily plan (optional)</label>
+                            <input id="dailyPlan" name="dailyPlan" form="optInForm" placeholder="Client visit / outreach plan" />
+                        </div>
+                        <p class="muted">Client visit attendance is separate from a completed meeting KPI.</p>
+                    }
 
                     <form id="optInForm" asp-action="ToggleOptInOut" method="post" class="opt-action-form">
                         @Html.AntiForgeryToken()

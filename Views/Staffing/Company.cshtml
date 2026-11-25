@@ -1,0 +1,272 @@
+@model StaffingAccountDetailViewModel
+@{
+    ViewData["Title"] = Model.Account.CompanyName;
+    ViewData["ActiveNav"] = "staffing-companies";
+    var a = Model.Account;
+}
+
+<nav class="breadcrumb" aria-label="Breadcrumb">
+    IT Staffing&nbsp;/&nbsp;<a asp-action="Companies">Companies</a>&nbsp;/&nbsp;@a.CompanyName
+</nav>
+
+@if (TempData["StaffingSuccess"] is string ok)
+{
+    <div class="success-alert">@ok</div>
+}
+@if (TempData["StaffingWarning"] is string warn)
+{
+    <div class="alert">@warn</div>
+}
+@if (TempData["StaffingError"] is string err)
+{
+    <div class="alert">@err</div>
+}
+
+<header class="page-header row">
+    <div>
+        <h2>@a.CompanyName</h2>
+        <p>
+            @a.AccountTypeLabel · @a.PipelineStageLabel · BDM: @a.AssignedBdmName
+            @if (!string.IsNullOrEmpty(a.City))
+            {
+                <text> · @a.City</text>
+            }
+            @if (!string.IsNullOrEmpty(a.Priority))
+            {
+                <text> · Priority: @a.Priority</text>
+            }
+        </p>
+    </div>
+    <div class="filters">
+        <a class="btn" asp-action="EditCompany" asp-route-id="@a.AccountId">Edit</a>
+        <a class="btn" asp-action="LogActivity" asp-route-accountId="@a.AccountId">Log call</a>
+        <a class="btn" asp-action="ScheduleMeeting" asp-route-accountId="@a.AccountId">Schedule meeting</a>
+        <a class="btn" asp-action="CreateTask" asp-route-accountId="@a.AccountId">Create follow-up</a>
+        <a class="btn" asp-action="Onboarding" asp-route-accountId="@a.AccountId">Onboarding</a>
+    </div>
+</header>
+
+<section class="panel" style="margin-bottom: 16px;">
+    <h3>Change pipeline stage</h3>
+    <form method="post" asp-action="ChangeStage" class="filters">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="AccountId" value="@a.AccountId" />
+        <select name="ToStage">
+            @foreach (var s in StaffingPipelineStages.All)
+            {
+                if (s == a.PipelineStage)
+                {
+                    <option value="@s" selected>@StaffingPipelineStages.DisplayName(s)</option>
+                }
+                else
+                {
+                    <option value="@s">@StaffingPipelineStages.DisplayName(s)</option>
+                }
+            }
+        </select>
+        <input name="Reason" placeholder="Reason (optional)" />
+        <input name="NextAction" placeholder="Next action (optional)" />
+        <button type="submit" class="btn primary">Update stage</button>
+    </form>
+</section>
+
+<div class="form-grid" style="align-items: start;">
+    <section class="panel">
+        <h3>Contacts</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Name</th><th>Title</th><th>Email</th><th>Phone</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model.Contacts)
+                {
+                    <tr>
+                        <td>@c.FullName @(c.IsPrimary ? "(primary)" : "")</td>
+                        <td>@(c.Title ?? "—")</td>
+                        <td>@(c.Email ?? "—")</td>
+                        <td>@(c.Phone ?? "—")</td>
+                    </tr>
+                }
+                @if (Model.Contacts.Count == 0)
+                {
+                    <tr><td colspan="4">No contacts yet.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <h4 style="margin-top: 16px;">Add contact</h4>
+        <form method="post" asp-action="SaveContact" class="form-common">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="AccountId" value="@a.AccountId" />
+            <input type="hidden" name="ContactId" value="0" />
+            <div class="form-grid">
+                <div class="form-field"><label>Full name</label><input name="FullName" required /></div>
+                <div class="form-field"><label>Title</label><input name="Title" /></div>
+                <div class="form-field"><label>Email</label><input name="Email" type="email" /></div>
+                <div class="form-field"><label>Phone</label><input name="Phone" /></div>
+                <div class="form-field"><label>LinkedIn URL</label><input name="LinkedInUrl" /></div>
+                <div class="form-field"><label><input type="checkbox" name="IsPrimary" value="true" /> Primary</label></div>
+            </div>
+            <button type="submit" class="btn primary">Save contact</button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h3>Timeline</h3>
+        @if (Model.Timeline.Count == 0)
+        {
+            <p>No activity yet.</p>
+        }
+        <ul style="list-style: none; padding: 0; margin: 0;">
+            @foreach (var t in Model.Timeline.Take(40))
+            {
+                <li style="border-bottom: 1px solid #eee; padding: 10px 0;">
+                    <strong>@t.Kind</strong> · @t.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                    @if (!string.IsNullOrEmpty(t.Actor))
+                    {
+                        <text> · @t.Actor</text>
+                    }
+                    <div>@t.Title</div>
+                    @if (!string.IsNullOrEmpty(t.Detail))
+                    {
+                        <div style="opacity:.85;">@t.Detail</div>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+<section class="panel" style="margin-top: 16px;">
+    <h3>Meetings</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>When</th><th>Purpose</th><th>Status</th><th>Outcome</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var m in Model.Meetings)
+            {
+                <tr>
+                    <td>@((m.ActualAt ?? m.PlannedAt)?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                    <td>
+                        <a asp-action="EditMeeting" asp-route-id="@m.MeetingId">@m.Purpose</a>
+                    </td>
+                    <td>@m.Status</td>
+                    <td>@(m.Outcome ?? "—")</td>
+                </tr>
+            }
+            @if (Model.Meetings.Count == 0)
+            {
+                <tr><td colspan="4">No meetings.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel" style="margin-top: 16px;">
+    <h3>Follow-ups</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Due</th><th>Title</th><th>Priority</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var t in Model.Tasks)
+            {
+                <tr>
+                    <td>@t.DueDate.ToString("yyyy-MM-dd") @(t.IsOverdue ? "(overdue)" : "")</td>
+                    <td>@t.Title</td>
+                    <td>@t.Priority</td>
+                    <td>@t.Status</td>
+                    <td>
+                        @if (t.Status == StaffingTaskStatuses.Open)
+                        {
+                            <form method="post" asp-action="CompleteTask" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="taskId" value="@t.TaskId" />
+                                <input type="hidden" name="accountId" value="@a.AccountId" />
+                                <button type="submit" class="btn">Done</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (Model.Tasks.Count == 0)
+            {
+                <tr><td colspan="5">No follow-ups.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel" style="margin-top: 16px;">
+    <h3>Documents</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>Type</th><th>File</th><th>Uploaded</th><th>By</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var d in Model.Documents)
+            {
+                <tr>
+                    <td>@d.DocumentType</td>
+                    <td><a asp-action="DownloadDocument" asp-route-id="@d.DocumentId">@d.OriginalFileName</a></td>
+                    <td>@d.UploadedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                    <td>@d.UploadedBy</td>
+                </tr>
+            }
+            @if (Model.Documents.Count == 0)
+            {
+                <tr><td colspan="4">No documents.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <form method="post" asp-action="UploadDocument" enctype="multipart/form-data" class="filters" style="margin-top: 12px;">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="AccountId" value="@a.AccountId" />
+        <input name="DocumentType" value="Company profile" placeholder="Document type" />
+        <input type="file" name="File" required />
+        <button type="submit" class="btn primary">Upload</button>
+    </form>
+</section>
+
+@if (Model.Onboarding is not null)
+{
+    <section class="panel" style="margin-top: 16px;">
+        <h3>Onboarding</h3>
+        <p>
+            @VendorOnboardingStages.DisplayName(Model.Onboarding.Stage)
+            · <a asp-action="Onboarding" asp-route-accountId="@a.AccountId">Open onboarding</a>
+        </p>
+    </section>
+}
+
+<section class="panel" style="margin-top: 16px;">
+    <h3>Stage history</h3>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr><th>When</th><th>From</th><th>To</th><th>Reason</th><th>By</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var h in Model.StageHistory)
+            {
+                <tr>
+                    <td>@h.ChangedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                    <td>@(h.FromStage == null ? "—" : StaffingPipelineStages.DisplayName(h.FromStage))</td>
+                    <td>@StaffingPipelineStages.DisplayName(h.ToStage)</td>
+                    <td>@(h.Reason ?? "—")</td>
+                    <td>@h.ChangedBy</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

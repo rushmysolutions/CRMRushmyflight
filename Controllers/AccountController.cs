@@ -15,7 +15,10 @@ using static RushMyBookings.Crm.Models.UserAccount;
 
 namespace RushMyBookings.Crm.Controllers;
 
-public class AccountController(ICrmDataService dataService, IAttendanceService attendanceService) : Controller
+public class AccountController(
+    ICrmDataService dataService,
+    IAttendanceService attendanceService,
+    IRolePermissionService rolePermissions) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
@@ -144,6 +147,20 @@ public class AccountController(ICrmDataService dataService, IAttendanceService a
         claims.Add(new Claim(ClaimTypes.GivenName, employee.FirstName));
         claims.Add(new Claim(ClaimTypes.Surname, employee.LastName ?? string.Empty));
         claims.Add(new Claim(ClaimTypes.Email, employee.Email));
+
+        // Permission codes for this role (used by AttendanceAccess.HasPermission)
+        try
+        {
+            var codes = await rolePermissions.GetPermissionCodesForRoleAsync(employee.RoleCode);
+            if (codes.Count > 0)
+            {
+                claims.Add(new Claim(PermissionCodes.ClaimType, string.Join(',', codes)));
+            }
+        }
+        catch
+        {
+            // Tables may not exist yet — helpers fall back to false except SysAdmin
+        }
 
         await SignInWithClaimsAsync(claims, rememberMe, installedApp);
     }

@@ -48,10 +48,16 @@ Console.WriteLine("Attendance database: SQL Server");
 builder.Services.AddDbContext<AttendanceDbContext>(options =>
     options.UseSqlServer(attendanceCs, sql => sql.EnableRetryOnFailure(maxRetryCount: 3)));
 
+// IT Staffing shares the Internal SQL Server (separate tables). Same login; new Internal nav tab.
+builder.Services.AddDbContext<StaffingDbContext>(options =>
+    options.UseSqlServer(attendanceCs, sql => sql.EnableRetryOnFailure(maxRetryCount: 3)));
+
 builder.Services.AddScoped<ICrmDataService, CrmDataService>();
 builder.Services.AddScoped<IBookingFileService, BookingFileService>();
 builder.Services.AddScoped<IAttendanceService, AttendanceService>();
+builder.Services.AddScoped<IStaffingService, StaffingService>();
 builder.Services.AddScoped<IIpAccessService, IpAccessService>();
+builder.Services.AddScoped<IRolePermissionService, RolePermissionService>();
 builder.Services.Configure<VapidOptions>(builder.Configuration.GetSection(VapidOptions.SectionName));
 builder.Services.AddScoped<IPushNotificationService, PushNotificationService>();
 builder.Services.AddHostedService<DatabaseWarmupHostedService>();

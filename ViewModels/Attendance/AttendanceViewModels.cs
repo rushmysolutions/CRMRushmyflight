@@ -139,6 +139,13 @@ public class MarkAttendanceViewModel
     public TimeSpan? OptInTime { get; set; }
     public TimeSpan? OptOutTime { get; set; }
     public IReadOnlyList<string> StatusOptions { get; set; } = DailyAttendanceStatus.SelfSelectable;
+
+    /// <summary>Office / ClientVisit / RemoteBd / Leave — staffing BDMs.</summary>
+    public string? WorkMode { get; set; }
+    public int? LinkedStaffingAccountId { get; set; }
+    public int? LinkedStaffingMeetingId { get; set; }
+    public string? DailyPlan { get; set; }
+    public string? EndOfDaySummary { get; set; }
 }
 
 public class DayAttendanceCell

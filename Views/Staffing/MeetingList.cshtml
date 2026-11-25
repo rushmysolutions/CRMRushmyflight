@@ -1,0 +1,39 @@
+@model IReadOnlyList<StaffingMeetingListItem>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Planned / Actual</th>
+                <th>Company</th>
+                <th>Purpose</th>
+                <th>Status</th>
+                <th>Outcome</th>
+                <th>Owner</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var m in Model)
+        {
+            <tr>
+                <td>
+                    @(m.PlannedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "—")
+                    @if (m.ActualAt.HasValue)
+                    {
+                        <text> / @m.ActualAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</text>
+                    }
+                </td>
+                <td><a asp-action="Company" asp-route-id="@m.AccountId">@m.AccountName</a></td>
+                <td><a asp-action="EditMeeting" asp-route-id="@m.MeetingId">@m.Purpose</a></td>
+                <td>@m.Status</td>
+                <td>@(m.Outcome ?? "—")</td>
+                <td>@m.OwnerName</td>
+            </tr>
+        }
+        @if (Model.Count == 0)
+        {
+            <tr><td colspan="6">No meetings found.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

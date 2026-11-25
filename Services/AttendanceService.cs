@@ -771,7 +771,12 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
 
     public async Task<(bool Ok, string Message)> ToggleOptInOutAsync(
         int employeeId,
-        string? status = null)
+        string? status = null,
+        string? workMode = null,
+        int? linkedStaffingAccountId = null,
+        int? linkedStaffingMeetingId = null,
+        string? dailyPlan = null,
+        string? endOfDaySummary = null)
     {
         var employee = await db.Employees.AsNoTracking()
             .FirstOrDefaultAsync(e => e.EmployeeId == employeeId && e.IsActive);
@@ -818,6 +823,7 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
                 return (false, "For Leave, use Mark Leave — no opt-in needed.");
             }
 
+            var mode = NormalizeWorkMode(workMode);
             if (existing is null)
             {
                 db.DailyAttendances.Add(new DailyAttendance
@@ -830,7 +836,11 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
                     WorkMinutes = null,
                     MarkedByEmployeeId = employeeId,
                     MarkedAt = DateTime.UtcNow,
-                    Source = "Self"
+                    Source = "Self",
+                    WorkMode = mode,
+                    LinkedStaffingAccountId = linkedStaffingAccountId,
+                    LinkedStaffingMeetingId = linkedStaffingMeetingId,
+                    DailyPlan = Truncate(dailyPlan, 1000)
                 });
             }
             else
@@ -842,6 +852,10 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
                 existing.MarkedByEmployeeId = employeeId;
                 existing.MarkedAt = DateTime.UtcNow;
                 existing.Source = "Self";
+                if (mode is not null) existing.WorkMode = mode;
+                if (linkedStaffingAccountId.HasValue) existing.LinkedStaffingAccountId = linkedStaffingAccountId;
+                if (linkedStaffingMeetingId.HasValue) existing.LinkedStaffingMeetingId = linkedStaffingMeetingId;
+                if (!string.IsNullOrWhiteSpace(dailyPlan)) existing.DailyPlan = Truncate(dailyPlan, 1000);
             }
 
             await db.SaveChangesAsync();
@@ -862,10 +876,23 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
         existing.MarkedByEmployeeId = employeeId;
         existing.MarkedAt = DateTime.UtcNow;
         existing.Source = "Self";
+        if (!string.IsNullOrWhiteSpace(endOfDaySummary))
+            existing.EndOfDaySummary = Truncate(endOfDaySummary, 1000);
 
         await db.SaveChangesAsync();
         return (true, "Opted out. Attendance will use this for the month report.");
     }
+
+    private static string? NormalizeWorkMode(string? workMode)
+    {
+        if (string.IsNullOrWhiteSpace(workMode)) return null;
+        return AttendanceWorkModes.All.FirstOrDefault(m =>
+            string.Equals(m, workMode.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string? Truncate(string? value, int max) =>
+        string.IsNullOrWhiteSpace(value) ? null :
+        value.Trim().Length <= max ? value.Trim() : value.Trim()[..max];
 
     public async Task<(bool Ok, string Message)> MarkOwnStatusAsync(
         int employeeId,
