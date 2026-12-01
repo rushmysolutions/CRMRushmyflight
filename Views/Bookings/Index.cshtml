@@ -121,20 +121,20 @@
         </div>
     </form>
 
-    <div class="table-wrap booking-table-wrap wrap-common-crm" style="padding: 0;">
+    <div class="table-wrap booking-table-wrap wrap-common-crm booking-outer" style="padding: 0;">
         <table class="booking-table table-common-crm">
             <thead>
                 <tr>
                     <th>#</th>
-                    <th>Booking No. &amp; Type</th>
+                    <th>Booking No. <br />&amp; Type</th>
                     <th>C-Name</th>
                     <th>Gross / Net MCO</th>
                     <th>ACK.</th>
                     <th>Created By</th>
                     <th>Date</th>
                     <th>Working User</th>
-                    <th>TKT Status / MCO Status</th>
-                    <th>Quality Status</th>
+                    <th>TKT Status / <br />MCO Status</th>
+                    <th>Quality <br />Status</th>
                     <th>Follow-Up</th>
                     <th>Action</th>
                 </tr>
@@ -168,14 +168,14 @@
                         else
                         {
                             <td>
-                                <select class="form-control" id="agent_id_@b.BookId">
+                                <select class="form-control select-small select-min" id="agent_id_@b.BookId">
                                     <option value="0"> - Select Agent - </option>
                                     @foreach (var u in Model.Agents)
                                     {
                                         <option value="@u.Id" selected="@(b.CreatedById?.ToString() == u.Id.ToString())">@u.Name</option>
                                     }
                                 </select>
-                                <small><a href="javascript:void(0);" onclick="updateBookingAgent(@b.BookId);">Change Agent?</a></small>
+                                <div class="link-created"><a href="javascript:void(0);" onclick="updateBookingAgent(@b.BookId);">Change Agent?</a></div>
                             </td>
                         }
                         
@@ -188,14 +188,14 @@
                         else
                         {
                             <td>
-                                <select class="form-control" id="admin_id_@b.BookId">
+                                <select class="form-control select-small select-min" id="admin_id_@b.BookId">
                                     <option value="0"> - Select Admin - </option>
                                     @foreach (var u in Model.Admins)
                                     {
                                         <option value="@u.Id" selected="@(b.AssignedUserId?.ToString() == u.Id.ToString())">@u.Name</option>
                                     }
                                 </select>
-                                <small><a href="javascript:void(0);" onclick="updateBookingAdminWorking(@b.BookId);">Change Admin?</a></small>
+                                <div class="link-created"><a href="javascript:void(0);" onclick="updateBookingAdminWorking(@b.BookId);">Change Admin?</a></div>
                             </td>
                         }
                        
@@ -203,7 +203,7 @@
                             <span class="badge @BookingStatusHelper.TicketStatusClass(b.TicketStatus)" style="margin-bottom:6px;">
                                 @BookingStatusHelper.TicketStatusLabel(b.TicketStatus)
                             </span>
-                            
+                            <br />
                             <span class="badge @BookingStatusHelper.McoStatusClass(b.McoStatus)">
                                 @BookingStatusHelper.McoStatusLabel(b.McoStatus)
                             </span>
@@ -216,13 +216,13 @@
                         </td> *@
 
                         <td>
-                            <select class="form-control" id="quality_id_@b.BookId">
+                            <select class="form-control select-small" id="quality_id_@b.BookId">
                                 @foreach (var q in Model.QualityStatuses)
                                 {
                                     <option value="@q.Value" selected="@(b.QualityStatus?.ToString() == q.Value.ToString())">@q.Label</option>
                                 }
                             </select>
-                            <small><a href="javascript:void(0);" onclick="updateQualityStatus(@b.BookId);">Change Status?</a></small>
+                            <div class="link-created"><a href="javascript:void(0);" onclick="updateQualityStatus(@b.BookId);">Change Status?</a></div>
                         </td>
                         <td>
                             <span class="badge @BookingStatusHelper.FollowUpClass(b.FollowUpBy, b.FollowUpDate)">
@@ -235,51 +235,54 @@
                             <div class="flex-items-wrap">
                                 <a class="icon-btn view" asp-action="Details" asp-route-id="@b.BookId" title="View">👁</a>
                                 <a class="icon-btn edit" asp-action="Edit" asp-route-id="@b.BookId" title="Edit">✎</a>
-                                <button type="button"
-                                        class="icon-btn upload"
-                                        title="Upload"
-                                        data-book-id="@b.BookId"
-                                        data-book-ref="@(b.ReferenceNo ?? b.BookId.ToString())">
-                                    ☁↑
-                                </button>
-                                @if (b.AttachmentCount > 0)
-                                {
-                                    <span class="attach-count" title="@b.AttachmentCount file(s)">@b.AttachmentCount</span>
-                                }
+                                <div class="attach-count-wrap">
+                                    <button type="button"
+                                            class="icon-btn upload"
+                                            title="Upload"
+                                            data-book-id="@b.BookId"
+                                            data-book-ref="@(b.ReferenceNo ?? b.BookId.ToString())">
+                                        ☁↑
+                                    </button>
+                                    @if (b.AttachmentCount > 0)
+                                    {
+                                        <span class="attach-count" title="@b.AttachmentCount file(s)">@b.AttachmentCount</span>
+                                    }
+                                </div>
                                 <a class="icon-btn comment"
-                                   asp-action="Comments"
-                                   asp-route-id="@b.BookId"
-                                   asp-route-page="@Model.Page"
-                                   title="Comments">💬</a>
+                                    asp-action="Comments"
+                                    asp-route-id="@b.BookId"
+                                    asp-route-page="@Model.Page"
+                                    title="Comments">💬</a>
+                            </div>
+                            <div class="flex-items-wrap">
+                                <a class="icon-btn email"
+                                    asp-action="Email"
+                                    asp-route-id="@b.BookId"
+                                    title="Send Email">✉</a>
+                                <a class="icon-btn eticket"
+                                    asp-action="ETicket"
+                                    asp-route-id="@b.BookId"
+                                    title="E-Ticket">🎫</a>
+
                                
-                                    <a class="icon-btn email"
-                                       asp-action="Email"
-                                       asp-route-id="@b.BookId"
-                                       title="Send Email">✉</a>
-                                    <a class="icon-btn eticket"
-                                       asp-action="ETicket"
-                                       asp-route-id="@b.BookId"
-                                       title="E-Ticket">🎫</a>
-                               
-                                
                                 @* New: Clone (POST, because it creates a new booking) *@
-                               @*  <form method="post" asp-action="Clone" asp-route-id="@b.BookId" class="inline-action"
-                                      onsubmit="return confirm('Clone booking @(b.ReferenceNo ?? b.BookId.ToString())?');">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="icon-btn clone" title="Clone">⧉</button>
-                                </form> *@
+                                @*  <form method="post" asp-action="Clone" asp-route-id="@b.BookId" class="inline-action"
+                                    onsubmit="return confirm('Clone booking @(b.ReferenceNo ?? b.BookId.ToString())?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="icon-btn clone" title="Clone">⧉</button>
+                            </form> *@
                                 <form method="post"
-                                      asp-action="Clone"
-                                      asp-route-id="@b.BookId"
-                                      class="inline-action"
-                                      onsubmit="return confirm('Clone booking @(b.ReferenceNo ?? b.BookId.ToString())?');">
+                                        asp-action="Clone"
+                                        asp-route-id="@b.BookId"
+                                        class="inline-action"
+                                        onsubmit="return confirm('Clone booking @(b.ReferenceNo ?? b.BookId.ToString())?');">
                                     @Html.AntiForgeryToken()
                                     <button type="submit" class="icon-btn clone" title="Clone">⧉</button>
                                 </form>
 
                                 @* New: Delete (POST + confirm, never a plain link) *@
                                 <form method="post" asp-action="Delete" asp-route-id="@b.BookId" class="inline-action"
-                                      onsubmit="return confirm('Delete booking @(b.ReferenceNo ?? b.BookId.ToString())? This cannot be undone.');">
+                                        onsubmit="return confirm('Delete booking @(b.ReferenceNo ?? b.BookId.ToString())? This cannot be undone.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="page" value="@Model.Page" />
                                     <button type="submit" class="icon-btn delete" title="Delete">🗑</button>

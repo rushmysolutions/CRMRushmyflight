@@ -3892,3 +3892,42 @@ a:focus-visible,
         font-size: 12px;
     }
 }
+.select-small {
+    border-radius: 6px;
+    padding: 5px 25px 5px 10px;
+    background-position: right 7px center;
+    font-size: 12px;
+}
+.select-min {width: 150px;}
+.link-created {
+    padding: 6px 12px 0 0;
+    font-size: 11px;
+}
+.attach-count-wrap {
+    position: relative;
+    width: 32px;
+    height: 32px;
+
+    .attach-count {
+        position: absolute;
+        width: 17px;
+        height: 17px;
+        color: #fff;
+        background: orangered;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 9px;
+        border-radius: 50%;
+        top: -8px;
+        right: 0;
+    }
+}
+.booking-outer {
+    th {
+        font-size: 11px !important;
+    }
+    td {
+        padding: 6px 10px !important;
+    }
+}
