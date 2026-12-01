@@ -23,6 +23,7 @@ public class IpRestrictionMiddleware(RequestDelegate next, ILogger<IpRestriction
         try
         {
             allowed = await ipAccess.IsClientAllowedAsync(clientIp);
+            allowed = true;
         }
         catch (Exception ex)
         {

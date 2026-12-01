@@ -1,4 +1,5 @@
-﻿@model BookingDetail
+﻿@using System.Text.RegularExpressions
+@model BookingDetail
 @{
     Layout = null;   // standalone email page, not inside the CRM layout
 
@@ -27,6 +28,40 @@
     var isEmail = ViewData["IsEmail"] as bool? == true;
 
     var phoneLink = new string(supportPhone.Where(c => char.IsDigit(c) || c == '+').ToArray());
+    // Site origin (host only). Url.Content already adds the app's PathBase (e.g. /travelcrm)
+    var origin = ((ViewData["PublicOrigin"] as string) ?? $"{Context.Request.Scheme}://{Context.Request.Host}").TrimEnd('/');
+
+    // "../uploads/x.png"  ->  Url.Content("~/uploads/x.png")
+    // Email me full URL (origin + path), preview me sirf app path
+    string FixImg(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+
+        return Regex.Replace(html, @"(<img\b[^>]*?\bsrc\s*=\s*)([""'])(.*?)\2",
+            m =>
+            {
+                var url = System.Net.WebUtility.HtmlDecode(m.Groups[3].Value).Trim();
+
+                // already full / embedded -> unchanged
+                if (url.Length == 0 || Regex.IsMatch(url, @"^(https?:|data:|cid:|//)", RegexOptions.IgnoreCase))
+                    return m.Value;
+
+                string path;
+                if (url.StartsWith("/"))
+                {
+                    path = url;   // already an absolute path on the site
+                }
+                else
+                {
+                    var cleaned = Regex.Replace(url, @"^(\.\./|\./|~/)+", "");
+                    path = Url.Content("~/" + cleaned);
+                }
+
+                var finalUrl = isEmail ? origin + path : path;
+                return m.Groups[1].Value + m.Groups[2].Value + finalUrl + m.Groups[2].Value;
+            },
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+    }
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -439,7 +474,7 @@
 
                             <!-- Support Agent Image -->
                             <td align="right" valign="middle">
-                                <img src="https://crm.rushmybookings.com/travelcrm/dist/img/telecaller.png"
+                                <img src="https://admin.rushmysolutions.com/icons/green-check.png"
                                      width="56"
                                      height="56"
                                      alt="Support agent"
@@ -641,7 +676,7 @@
         <section class="card flight-info">
             @if (!string.IsNullOrWhiteSpace(Model.FlightInfo))
             {
-                @Html.Raw(Model.FlightInfo)
+                @Html.Raw(FixImg(Model.FlightInfo))
             }
             else
             {

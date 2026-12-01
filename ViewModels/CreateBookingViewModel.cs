@@ -158,6 +158,8 @@ public sealed class CreateBookingViewModel
     public IReadOnlyList<BookingTypeOption> BookingTypes { get; set; } = [];
 
     public IReadOnlyList<McoSupplierOption> McoSuppliers { get; set; } = [];
+    [Display(Name = "Credit Value")]
+    public string? CreditValue { get; set; }
 }
 
 public sealed class PassengerFormModel
@@ -200,6 +202,8 @@ public sealed class PassengerFormModel
         DobDay is > 0 && DobMonth is > 0 && DobYear is > 0
             ? $"{DobMonth}/{DobDay}/{DobYear}"
             : null;
+
+    
 }
 public sealed class CommaSeparatedEmailsAttribute : ValidationAttribute
 {

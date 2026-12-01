@@ -20,6 +20,9 @@ public class BookFlightDetail
     public string? Supplier { get; set; }
     public string? TicketCost { get; set; }
     public double McoAmount { get; set; }
+    public string? Creditvalue { get; set; }
+    public string? Creditvaliddate { get; set; }
+
     public string? PaymentMethod { get; set; }
     public string? City { get; set; }
     public string? State { get; set; }

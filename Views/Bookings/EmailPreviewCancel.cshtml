@@ -1,0 +1,657 @@
+﻿@using System.Globalization
+@using System.Text.RegularExpressions
+@model BookingDetail
+@{
+    Layout = null;   // standalone email page, not inside the CRM layout
+
+    var customerName = string.IsNullOrWhiteSpace(Model.CardHolderName) ? Model.CustomerName : Model.CardHolderName;
+
+    // created date is stored as "yyyy-MM-dd HH:mm:ss"
+    var hasDate = DateTime.TryParse(Model.CreatedDate, out var bookedOn);
+    var bookedLong = hasDate ? bookedOn.ToString("ddd, MMM dd, yyyy") : Model.CreatedDate;
+
+    // Cancellation request date = today (change if you store a separate cancel date)
+    var cancelDate = DateTime.Now.ToString("MMM dd, yyyy");
+    var currencyCode = string.IsNullOrWhiteSpace(Model.Currency) ? "USD" : Model.Currency.Trim();
+
+    static decimal SumList(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 0m;
+        decimal sum = 0m;
+        foreach (var part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var clean = Regex.Replace(part, @"[^0-9.\-]", "");
+            if (decimal.TryParse(clean, NumberStyles.Number, CultureInfo.InvariantCulture, out var n)) sum += n;
+        }
+        return sum;
+    }
+    string Usd(decimal v) => "$" + v.ToString("N2", CultureInfo.InvariantCulture) + " " + currencyCode;
+    var companyAmount = Usd((decimal)Model.McoAmount);
+
+    // TODO: map these two to the right columns of your booking table
+    var refundAmount = Model.PartialRefund;   // refund amount shown to customer
+    var cancellationFee = Model.SplitCharges; // cancellation fee charged on card
+    // var isSplit = string.Equals(Model.SplitCharges?.Trim(), "yes", StringComparison.OrdinalIgnoreCase);
+
+
+    var mcoValue = double.IsFinite(Model.McoAmount) ? (decimal)Model.McoAmount : 0m;
+    var ticketValue = SumList(Model.TicketCost);
+
+    var isSplit = string.Equals(Model.SplitCharges?.Trim(), "yes", StringComparison.OrdinalIgnoreCase)
+              && ticketValue > 0 && mcoValue > 0;
+
+    var airlineName = string.IsNullOrWhiteSpace(Model.Airline) ? "Airline" : Model.Airline.Trim();
+    var airlineAmount = Usd(SumList(Model.TicketCost));
+
+
+    static string GenderName(string? g) => g?.Trim().ToUpperInvariant() switch
+    {
+        "M" or "MALE" => "Male",
+        "F" or "FEMALE" => "Female",
+        _ => g ?? ""
+    };
+
+    static string FullName(string? first, string? middle, string? last) =>
+        string.Join(" ", new[] { first, middle, last }.Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s!.Trim()))
+              .ToUpperInvariant();
+
+    var companyName = string.IsNullOrWhiteSpace(Model.McoSupplierName) ? "RushMyFlight" : Model.McoSupplierName.Trim();
+    var supportPhone = string.IsNullOrWhiteSpace(Model.McoSupplierPhone) ? "+1-888-889-2208" : Model.McoSupplierPhone.Trim();
+    var isEmail = ViewData["IsEmail"] as bool? == true;
+    var origin = ((ViewData["PublicOrigin"] as string) ?? $"{Context.Request.Scheme}://{Context.Request.Host}").TrimEnd('/');
+    var phoneLink = new string(supportPhone.Where(c => char.IsDigit(c) || c == '+').ToArray());
+    var creditValue = SumList(Model.Creditvalue);
+    var refundValue = creditValue > 0 ? creditValue : SumList(Model.PartialRefund);
+
+    string FixImg(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+
+        return Regex.Replace(html, @"(<img\b[^>]*?\bsrc\s*=\s*)([""'])(.*?)\2",
+            m =>
+            {
+                var url = System.Net.WebUtility.HtmlDecode(m.Groups[3].Value).Trim();
+
+                // already full / embedded -> unchanged
+                if (url.Length == 0 || Regex.IsMatch(url, @"^(https?:|data:|cid:|//)", RegexOptions.IgnoreCase))
+                    return m.Value;
+
+                string path;
+                if (url.StartsWith("/"))
+                {
+                    path = url;   // already an absolute path on the site
+                }
+                else
+                {
+                    var cleaned = Regex.Replace(url, @"^(\.\./|\./|~/)+", "");
+                    path = Url.Content("~/" + cleaned);
+                }
+
+                var finalUrl = isEmail ? origin + path : path;
+                return m.Groups[1].Value + m.Groups[2].Value + finalUrl + m.Groups[2].Value;
+            },
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+    }
+}
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@companyName - Cancellation @Model.ReferenceNo</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial,Helvetica,sans-serif;
+            font-size: 13px;
+            color: #333333;
+            background: #f3f4f8;
+            line-height: 1.5;
+        }
+
+        table {
+            border-collapse: collapse;
+        }
+
+        .send-bar {
+            padding: 20px;
+        }
+
+        .btn-send {
+            display: inline-block;
+            background: #5a8f00;
+            color: #ffffff;
+            padding: 12px 16px;
+            border: 1px solid #3f6600;
+            border-radius: 3px;
+            font-size: 14px;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .send-msg {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 3px;
+            max-width: 750px;
+        }
+
+            .send-msg.ok {
+                background: #e8f5e9;
+                color: #1b5e20;
+                border: 1px solid #a5d6a7;
+            }
+
+            .send-msg.err {
+                background: #fdecea;
+                color: #b71c1c;
+                border: 1px solid #f5c6cb;
+            }
+
+        .mail-wrap {
+            width: 100%;
+            max-width: 750px;
+            margin: 0 auto;
+            background: #f3f4f8;
+            padding: 0 14px 12px;
+        }
+
+        .card {
+            background: #ffffff;
+            margin: 0;
+            padding: 16px;
+        }
+
+        .card-title {
+            background: #00153a;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: bold;
+            padding: 7px 12px;
+            margin: 10px 0 0;
+        }
+
+        .brand-small {
+            font-size: 10px;
+            color: #666666;
+            margin: 0 0 22px;
+        }
+
+        .greeting strong {
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .greeting p {
+            margin: 2px 0;
+            color: #444444;
+        }
+
+        .flight-info {
+            background: #ffffff;
+            padding: 14px 16px;
+            overflow-wrap: anywhere;
+        }
+
+            .flight-info p {
+                margin: 0 0 6px;
+            }
+
+            .flight-info img {
+                max-width: 100%;
+                height: auto;
+            }
+
+            .flight-info table {
+                max-width: 100%;
+            }
+
+            .flight-info ol, .flight-info ul {
+                padding-left: 1.6em;
+            }
+
+            .flight-info .ql-ui {
+                display: none;
+            }
+
+        .empty-note {
+            color: #666666;
+            font-style: italic;
+        }
+
+        .traveler-table {
+            width: 100%;
+            border: 1px solid #e3e3e3;
+            font-size: 11px;
+        }
+
+            .traveler-table th {
+                background: #f5f5f5;
+                text-align: left;
+                font-size: 11px;
+                padding: 6px 5px;
+            }
+
+            .traveler-table td {
+                padding: 5px;
+                overflow-wrap: anywhere;
+            }
+
+            .traveler-table tr + tr td {
+                border-top: 1px solid #e3e3e3;
+            }
+
+        .auth-grid {
+            width: 100%;
+            border-bottom: 1px solid #e3e3e3;
+            padding-bottom: 12px;
+            font-size: 11px;
+        }
+
+            .auth-grid td {
+                padding: 3px 5px 3px 0;
+                vertical-align: top;
+                overflow-wrap: anywhere;
+            }
+
+        .orange {
+            color: #f26a0f;
+            font-weight: bold;
+        }
+
+        .terms {
+            padding: 12px 0;
+            border-bottom: 1px solid #f4c2c2;
+            line-height: 1.6;
+            font-size: 11px;
+        }
+
+            .terms p {
+                margin: 0 0 7px;
+            }
+
+        .policy {
+            font-size: 11px;
+            line-height: 1.6;
+        }
+
+            .policy h3 {
+                font-size: 13px;
+                margin: 0 0 8px;
+            }
+
+            .policy ul {
+                padding-left: 18px;
+                margin: 0;
+            }
+
+            .policy li {
+                color: #444444;
+                font-size: 11px;
+                line-height: 1.6;
+                margin-bottom: 3px;
+            }
+
+            .policy .note {
+                color: #444444;
+                font-size: 11px;
+                line-height: 1.6;
+                margin-top: 10px;
+            }
+
+        .mail-footer {
+            background: #00153a;
+            color: #ffffff;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+            padding: 13px;
+            margin-top: 10px;
+        }
+
+        .auth-action {
+            text-align: center;
+            padding-top: 12px;
+        }
+
+            .auth-action p {
+                color: #e00000;
+                font-weight: bold;
+                font-size: 11px;
+                margin: 0 0 9px;
+            }
+
+        .btn-authorize {
+            display: inline-block;
+            background: #8cc63f;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 11px;
+            padding: 7px 12px;
+            border-radius: 3px;
+            text-decoration: none;
+        }
+
+        @@media only screen and (max-width:640px) {
+            .mail-wrap {
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+
+            .card {
+                padding: 11px;
+            }
+
+            .card-title {
+                padding: 7px 10px;
+                font-size: 13px;
+            }
+
+            .traveler-table {
+                font-size: 10px;
+            }
+
+                .traveler-table th {
+                    font-size: 10px;
+                    padding: 5px 3px;
+                }
+
+                .traveler-table td {
+                    padding: 4px 3px;
+                }
+
+            .policy li {
+                line-height: 1.5;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    @if (!isEmail)
+    {
+        <script>
+            function confirmSend(form) {
+                var input = form.querySelector('input[name="ToEmail"]');
+                var value = (input.value || '').trim();
+                if (!value) {
+                    alert('Customer email is empty. Please enter an email address before sending.');
+                    input.focus();
+                    return false;
+                }
+                if (!confirm('Do you want to send the email to ' + value + '?')) {
+                    return false;
+                }
+                var btn = form.querySelector('button');
+                btn.disabled = true;
+                btn.textContent = 'Sending...';
+                return true;
+            }
+        </script>
+
+        <div class="send-bar">
+            <form class="send-form" method="post" asp-action="SendEmail" asp-route-id="@Model.BookId"
+                  onsubmit="return confirmSend(this);">
+                @Html.AntiForgeryToken()
+                <input type="text" name="ToEmail" value=""
+                       placeholder="Customer email (comma separated)"
+                       style="padding:10px; width:360px; margin-right:8px; font-size:14px;" />
+                <button type="submit" class="btn-send">Click here Send Email</button>
+            </form>
+            @if (TempData["EmailSuccess"] is string emailOk)
+            {
+                <div class="send-msg ok">@emailOk</div>
+            }
+            @if (TempData["EmailError"] is string emailErr)
+            {
+                <div class="send-msg err">@emailErr</div>
+            }
+        </div>
+    }
+
+    <div class="mail-wrap" style="width:100%; max-width:750px; margin:0 auto; background-color:#f3f4f8; padding:0 14px 12px;">
+
+        <!-- Header: call us -->
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="width:100%; background-color:#00153a; border-collapse:collapse;">
+            <tr>
+                <td align="right" valign="middle" style="padding:12px 20px; width: 100%;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right" style="border-collapse:collapse;">
+                        <tr>
+                            <td align="right" valign="middle" style="text-align:right; padding-right:14px;">
+                                <div style="font-size:13px; line-height:18px; color:#ffffff;">Call us 24/7</div>
+                                <a href="tel:@phoneLink" style="color:#ffffff; font-size:21px; font-weight:bold; text-decoration:none; line-height:26px;">@supportPhone</a>
+                            </td>
+                            <td align="right" valign="middle">
+                                <img src="https://admin.rushmysolutions.com/img/telecaller.jpg"
+                                     width="56" height="56" alt="Support agent"
+                                     style="width:56px; height:56px; border-radius:50%; border:2px solid #ffffff; display:block; background-color:#cccccc;">
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Greeting -->
+        <section class="card greeting">
+            <p class="brand-small">@companyName</p>
+            <strong>Dear @customerName,</strong>
+            <p>Greetings for the day!</p>
+            <p>As per our conversation and as agreed, we have cancelled your itinerary as follows -</p>
+        </section>
+
+        <!-- Booking Status -->
+        <h2 class="card-title" style="background-color:#00153a; color:#ffffff; font-size:15px; padding:7px 12px; margin:10px 0 0;">Booking Status</h2>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+               style="width:100%; background-color:#ffffff; margin:0; border-collapse:collapse;">
+            <tr>
+                <td style="padding:18px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; border-collapse:collapse;">
+                        <tr>
+                            <!-- Left status -->
+                            <td valign="top" style="padding-bottom:20px;">
+                                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                    <tr>
+                                        <td width="42" valign="top" style="width:42px; padding-right:8px;">
+                                            <img src="https://admin.rushmysolutions.com/icons/green-check.png"
+                                                 width="40" height="40" alt="Your Cancellation is under process"
+                                                 style="width:40px; height:40px; display:block; border:0;" />
+                                        </td>
+                                        <td valign="top" style="padding-left:12px;">
+                                            <h3 style="color:#f26a0f; font-size:17px; margin:0 0 4px; font-weight:bold; line-height:1.2;">
+                                                Your Cancellation is under process.
+                                            </h3>
+                                            <p style="color:#444444; font-size:12px; margin:0 0 6px; line-height:18px;">
+                                                Thank you for availing our Services.
+                                            </p>
+                                            <p style="color:#444444; font-size:12px; margin:0; line-height:18px;">
+                                                Once Approved, You will receive an email confirming the Cancellation.
+                                            </p>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+
+                            <!-- Right reference box -->
+                            <td width="200" valign="top" align="right" style="width:200px; padding-bottom:20px;">
+                                <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right"
+                                       style="border:1px solid #cccccc; border-collapse:collapse; font-size:12px;">
+                                    <tr>
+                                        <td style="padding:4px 10px; color:#444444;">
+                                            Booking Reference No:
+                                            <span style="color:#f26a0f; font-weight:bold; font-size:14px; display:block;">@Model.ReferenceNo</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding:4px 10px; color:#444444; border-top:1px solid #cccccc;">
+                                            Cancellation Request Date : <strong>@cancelDate</strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td colspan="2" style="border-bottom:1px solid #e3e3e3; height:1px; line-height:1px; font-size:1px;">&nbsp;</td>
+                        </tr>
+
+                        @if (!string.IsNullOrWhiteSpace(Model.Pnr))
+                        {
+                            <tr>
+                                <td colspan="2" style="padding-top:15px;">
+                                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                        <tr>
+                                            <td style="padding-right:10px; color:#444444; font-size:13px;"><strong>Confirmation No.</strong></td>
+                                            <td style="color:#f26a0f; font-size:14px; font-weight:bold;">@Model.Pnr</td>
+                                        </tr>
+                                    </table>
+                                </td>
+                            </tr>
+                        }
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Flights: exactly what the agent saved in the editor (flight_info) -->
+        <section class="card flight-info" style="margin-top:10px;">
+            @if (!string.IsNullOrWhiteSpace(Model.FlightInfo))
+            {
+                @Html.Raw(FixImg(Model.FlightInfo))
+            }
+            else
+            {
+                <p class="empty-note">Flight details will be shared shortly.</p>
+            }
+        </section>
+
+        <!-- Traveler Details -->
+        <h2 class="card-title" style="background-color:#00153a; color:#ffffff; font-size:15px; padding:7px 12px; margin:10px 0 0;">Traveler Details</h2>
+        <section class="card">
+            <div class="table-wrap">
+                <table class="traveler-table">
+                    <thead>
+                        <tr><th>S.N.</th><th>Passenger Name</th><th>Gender</th><th>DOB</th><th>E-Ticket No.</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Passengers.Count == 0)
+                        {
+                            <tr><td colspan="5" class="empty-note">No passengers added.</td></tr>
+                        }
+                        @for (var i = 0; i < Model.Passengers.Count; i++)
+                        {
+                            var p = Model.Passengers[i];
+                            <tr>
+                                <td>@(i + 1)</td>
+                                <td>@FullName(p.FirstName, p.MiddleName, p.LastName)</td>
+                                <td>@GenderName(p.Gender)</td>
+                                <td>@p.Dob</td>
+                                <td>@p.TicketNo</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Credit Card Authorization (cancellation version, no Authorize button) -->
+        <h2 class="card-title" style="background-color:#00153a; color:#ffffff; font-size:15px; padding:7px 12px; margin:10px 0 0;">Credit Card Authorization</h2>
+        <section class="card">
+            <table class="auth-grid" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                    <td width="33%">Booking Ref. No.: <span class="orange">@Model.ReferenceNo</span></td>
+                    <td width="33%">Booked On: <strong>@bookedLong</strong></td>
+                    <td width="34%">Phone: <strong>@Model.Phone</strong></td>
+                </tr>
+                <tr>
+                    <td>Card: <strong>@Model.CardNumberMasked</strong></td>
+                    <td>Card Holder: <strong>@customerName</strong></td>
+                    <td>Email: <strong>@Model.Email</strong></td>
+                </tr>
+                <tr>
+                    <td colspan="3">Billing Address: <strong>@Model.BillingAddress @Model.ZipCode</strong></td>
+                </tr>
+            </table>
+
+            <div class="terms">
+                @if (refundValue > 0)
+                {
+                    <p>We have cancelled your booking for a refund amount of <strong>@Usd(refundValue)</strong></p>
+                }
+                @if (mcoValue > 0)
+                {
+                    <p>A cancellation fee of <strong>@companyAmount</strong> will be charged on your card ending with <strong>@Model.CardNumberMasked</strong></p>
+                }
+                @* <p>All charges will be processed under @companyName</p> *@
+
+
+                @if (isSplit)
+                {
+                    <p>Split charges will be under <strong>@airlineName</strong> for <strong>@airlineAmount</strong> and <strong>@companyName</strong> for <strong>@companyAmount</strong></p>
+                }
+                else
+                {
+                    <p>All charges will be processed under @companyName</p>
+                }
+                <p><strong>Note:</strong> Once processed, refunds may take up to two billing cycles to appear on your credit/debit card statement. However, it can take up to 2 billing cycles for the credit card issuer to show this credit on your statement after the initiation of refund from the airlines.</p>
+                <p>I acknowledge receipt of this email for related charges described herein and fully understand and agree to the itinerary and restrictions on the tickets, I have checked and verified the itinerary, including all names, flight details, dates and times.</p>
+            </div>
+            <div class="auth-action">
+                <p>By Clicking on Authorize Button, You agree to above mentioned terms.</p>
+                <a href="@(ViewData["AckUrl"] as string ?? "#")" class="btn-authorize" target="_blank">Yes, I Authorize</a>
+            </div>
+        </section>
+
+        <!-- Booking Policy -->
+        <section class="card policy">
+            <h3>Booking Policy:</h3>
+            <ul>
+                <li>All Tickets are Non-refundable, Non-changeable and Non-transferable unless specified by the airlines.</li>
+                <li>Cards will be charged once we have received the payment authorization from the cardholder. You would receive your E-tickets and airline confirmation in a separate email.</li>
+                <li>Tickets would be issued once the payment is charged.</li>
+                <li>The payment would be processed after billing verification and authentication done by our verification team.</li>
+                <li>If there is a problem with processing the payment, you would be notified instantly.</li>
+                <li>In case you do not receive an email or call within 24 hours of making this reservation. Then please call us on the number (<strong>@supportPhone</strong>)</li>
+                <li>We strongly recommend all travelers to confirm the status of their flight at least 24-48 hours before departure.</li>
+            </ul>
+        </section>
+
+        <!-- Change Rules -->
+        <section class="card policy">
+            <h3>Change Rules:</h3>
+            <ul>
+                <li>Travel itinerary changes, if permitted by the airline fare rules, might have a change fee imposed by the airline that may be different by market, carrier and specific fare rules. Additionally you need to pay the differ any changes created in your itinerary will incur an admin fee.</li>
+                <li>Name changes are not allowed in any circumstances.</li>
+                <li>Usually tickets are non-refundable unless specified by the airline rules. In the event of a refundable ticket, the airline will charge a penalty as mentioned by the airline in Fare Rules and the refund will be processed date of cancellation request is created. The refund is processed in the same form of payment that is given at the time of booking the reservation. There will be no refund in case of NO SHOWS. Please contact <strong>@supportPhone</strong> Refund.</li>
+            </ul>
+        </section>
+
+        <!-- Flight Rules -->
+        <section class="card policy">
+            <h3>Flight Rules and Restrictions:</h3>
+            <ul>
+                <li>We advice all our passengers to ensure to have all travel documents including Passports, and required visas issued and presented at the time of travel.</li>
+                <li>We advice all our passengers to review their tickets and itinerary upon receipt. All times shown in the itinerary are local times.</li>
+                <li>All passengers are recommended to be present at the airport 3 hours prior to departure for international departures, and 2 prior to domestic travel.</li>
+                <li>All International flights must be confirmed 72 hours prior to departure.</li>
+                <li>All tickets returned for refund or reissue in addition to any applicable airline charges if any.</li>
+                <li>We do not assume responsibility for and will not compensate passengers for travel interruptions caused by matters beyond our control including those caused by Acts of God and changes made by carriers/hotels/car rental companies/tour operators, etc.</li>
+                <li>We strongly advice all our customers of the importance of travel insurance and the conditions that apply to tickets.</li>
+                <li>We will not be responsible for any expense incurred as a result of the refusal to purchase travel insurance.</li>
+            </ul>
+            <p class="note">Please make a note of this number (<strong>@supportPhone</strong>) or print this email for your records. This is a confirmation of your booking request. We will send you the e-Ticket Receipt shortly.</p>
+        </section>
+
+        <footer class="mail-footer">@companyName</footer>
+    </div>
+
+</body>
+</html>

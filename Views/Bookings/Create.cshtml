@@ -239,7 +239,7 @@
         <div class="form-field attachment-field">
             <label for="attachment-files">Attachments</label>
             <input type="file" id="attachment-files" name="files" multiple />
-            <small class="field-hint">Max 50 MB total. Booking save hone ke baad files upload hongi.</small>
+            <small class="field-hint">Maximum file size: 50 MB in total. Files will be uploaded after the booking is saved.</small>
         </div>
     </section>
 
@@ -698,6 +698,10 @@
                 </select>
                 <span asp-validation-for="Currency" class="field-validation-error"></span>
             </div>
+            <div class="form-field" id="credit-value-field" style="display:none">
+                <label asp-for="CreditValue">Credit Value</label>
+                <input asp-for="CreditValue" />
+            </div>
         </div>
     </section>
 
@@ -930,8 +934,29 @@
                     });
 
                     // Server se error aaya ho to editor ka border bhi red karo
+                    // editor.on('init', function() {
+                    //     const msg = document.querySelector('[data-valmsg-for="FlightPnr"]');
+                    //     if (msg && msg.textContent.trim()) {
+                    //         editor.getContainer().classList.add('input-validation-error');
+                    //     }
+                    // });
                     editor.on('init', function() {
+
+                        // Fix existing relative image URLs
+                        editor.getBody().querySelectorAll('img').forEach(function(img) {
+
+                            const src = img.getAttribute('src');
+
+                            if (src && !/^https?:\/\//i.test(src)) {
+                                img.setAttribute(
+                                    'src',
+                                    new URL(src, window.location.origin + '/').href
+                                );
+                            }
+                        });
+
                         const msg = document.querySelector('[data-valmsg-for="FlightPnr"]');
+
                         if (msg && msg.textContent.trim()) {
                             editor.getContainer().classList.add('input-validation-error');
                         }
@@ -1041,6 +1066,20 @@
                     if (el.type !== 'hidden') el.classList.add('input-validation-error');
                 });
             });
+        })();
+    </script>
+
+    <script>
+        (function() {
+            const type = document.getElementById('BookingType');
+            const field = document.getElementById('credit-value-field');
+
+            function toggle() {
+                field.style.display = (type.value === '3' || type.value === '4') ? '' : 'none';
+            }
+
+            type.addEventListener('change', toggle);
+            toggle();   // page load / edit mode ke liye
         })();
     </script>
 }

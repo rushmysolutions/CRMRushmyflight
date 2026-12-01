@@ -110,4 +110,7 @@ public static class BookingStatusHelper
 
     public static string FollowUpClass(int? followUpBy, string? followUpDate) =>
         followUpBy is > 0 || !string.IsNullOrWhiteSpace(followUpDate) ? "badge-danger" : "badge-muted";
+
+
+    
 }

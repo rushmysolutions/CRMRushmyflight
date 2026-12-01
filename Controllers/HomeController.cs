@@ -27,6 +27,8 @@ public class HomeController(ICrmDataService dataService) : Controller
     //    return View(model);
     //}
     public async Task<IActionResult> Index(string? fromDate = null, string? toDate = null)
+    
+    
     {
         var scope = BookingAccessScope.For(User);
         var (from, to) = ResolveWindow(fromDate, toDate);

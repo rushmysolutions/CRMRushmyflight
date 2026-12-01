@@ -168,7 +168,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
             var term = filter.Name.Trim();
-            query = query.Where(b => b.CustomerName != null && b.CustomerName.Contains(term));
+            query = query.Where(b => b.CardHolderName != null && b.CardHolderName.Contains(term));
         }
 
         if (!string.IsNullOrWhiteSpace(filter.BookingNo))
@@ -444,6 +444,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             TotalAmount = booking.TotalAmount,
             Currency = FormatHelper.CurrencyCode(booking.Currency),
             CreatedDate = booking.CreatedDate,
+            Creditvaliddate =  booking.Creditvaliddate,
             TravelDate = booking.TravelDate,
             ReturnDate = booking.ReturnDate,
             AssignedUserId = booking.AssignedUser,
@@ -456,6 +457,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             TicketCost = booking.TicketCost,
             McoAmount = booking.McoAmount,
             NetMco = booking.NetMco,
+            Creditvalue = booking.Creditvalue,
             PaymentMethod = booking.PaymentMethod,
             PaymentMode = booking.PaymentMode,
             City = booking.City,
@@ -839,6 +841,9 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         var totalAmount = (double)total;
         var netMco = (double)net;
 
+        var hasCredit = !string.IsNullOrWhiteSpace(model.CreditValue);
+
+
         var booking = new BookFlightDetail
         {
             ReferenceNo = referenceNo,
@@ -883,7 +888,10 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             TravelPhoneNumber = model.Tfn,
             ClassType = model.ClassType,
             QualityStatus = "0",
-            IsHide = 0
+            IsHide = 0,
+            Creditvalue = model.CreditValue,
+            Creditvaliddate = hasCredit ? DateTime.Now.ToString("yyyy-MM-dd") : null
+
         };
 
         db.Bookings.Add(booking);
@@ -1182,48 +1190,98 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         booking.ClassType = model.ClassType;
         booking.AssignedUser = userId;
 
+        //var existingPassengers = await db.Passengers
+        //    .Where(p => p.BookingId == booking.BookId)
+        //    .ToListAsync();
+
+        //var submittedIds = passengers
+        //    .Where(p => p.PassId > 0)
+        //    .Select(p => p.PassId)
+        //    .ToHashSet();
+
+        //db.Passengers.RemoveRange(existingPassengers.Where(p => !submittedIds.Contains(p.PassId)));
+
+        //foreach (var passenger in passengers)
+        //{
+        //    if (passenger.PassId > 0)
+        //    {
+        //        var existing = existingPassengers.FirstOrDefault(p => p.PassId == passenger.PassId);
+        //        if (existing is null)
+        //        {
+        //            continue;
+        //        }
+
+        //        existing.FirstName = passenger.FirstName;
+        //        existing.MiddleName = passenger.MiddleName;
+        //        existing.LastName = passenger.LastName;
+        //        existing.Gender = passenger.Gender;
+        //        existing.Dob = passenger.FormattedDob;
+        //        existing.TicketNo = passenger.TicketNo;
+        //    }
+        //    else
+        //    {
+        //        db.Passengers.Add(new PassengerList
+        //        {
+        //            BookingId = booking.BookId,
+        //            FirstName = passenger.FirstName,
+        //            MiddleName = passenger.MiddleName,
+        //            LastName = passenger.LastName,
+        //            Gender = passenger.Gender,
+        //            Dob = passenger.FormattedDob,
+        //            TicketNo = passenger.TicketNo
+        //        });
+        //    }
+        //}
+
+        //await db.SaveChangesAsync();
+
+         passengers = model.Passengers
+    .Where(p => !string.IsNullOrWhiteSpace(p.FirstName) ||
+                !string.IsNullOrWhiteSpace(p.LastName))
+    .ToList();
+
+        if (passengers.Count == 0)
+        {
+            return false;
+        }
+
+        const string PaxSeparator = "~!";
+
+        string Join(Func<PassengerFormModel, string?> selector) =>
+            string.Join(
+                PaxSeparator,
+                passengers.Select(p => (selector(p) ?? string.Empty).Trim())
+            );
+
         var existingPassengers = await db.Passengers
             .Where(p => p.BookingId == booking.BookId)
+            .OrderBy(p => p.PassId)
             .ToListAsync();
 
-        var submittedIds = passengers
-            .Where(p => p.PassId > 0)
-            .Select(p => p.PassId)
-            .ToHashSet();
+        var passengerRow = existingPassengers.FirstOrDefault();
 
-        db.Passengers.RemoveRange(existingPassengers.Where(p => !submittedIds.Contains(p.PassId)));
-
-        foreach (var passenger in passengers)
+        // Keep only one passenger row per booking.
+        if (existingPassengers.Count > 1)
         {
-            if (passenger.PassId > 0)
-            {
-                var existing = existingPassengers.FirstOrDefault(p => p.PassId == passenger.PassId);
-                if (existing is null)
-                {
-                    continue;
-                }
-
-                existing.FirstName = passenger.FirstName;
-                existing.MiddleName = passenger.MiddleName;
-                existing.LastName = passenger.LastName;
-                existing.Gender = passenger.Gender;
-                existing.Dob = passenger.FormattedDob;
-                existing.TicketNo = passenger.TicketNo;
-            }
-            else
-            {
-                db.Passengers.Add(new PassengerList
-                {
-                    BookingId = booking.BookId,
-                    FirstName = passenger.FirstName,
-                    MiddleName = passenger.MiddleName,
-                    LastName = passenger.LastName,
-                    Gender = passenger.Gender,
-                    Dob = passenger.FormattedDob,
-                    TicketNo = passenger.TicketNo
-                });
-            }
+            db.Passengers.RemoveRange(existingPassengers.Skip(1));
         }
+
+        if (passengerRow == null)
+        {
+            passengerRow = new PassengerList
+            {
+                BookingId = booking.BookId
+            };
+
+            db.Passengers.Add(passengerRow);
+        }
+
+        passengerRow.FirstName = Join(p => p.FirstName);
+        passengerRow.MiddleName = Join(p => p.MiddleName);
+        passengerRow.LastName = Join(p => p.LastName);
+        passengerRow.Gender = Join(p => p.Gender);
+        passengerRow.Dob = Join(p => p.FormattedDob);
+        passengerRow.TicketNo = Join(p => p.TicketNo);
 
         await db.SaveChangesAsync();
 

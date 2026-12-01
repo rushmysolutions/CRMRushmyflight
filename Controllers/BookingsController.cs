@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using MimeKit;
 using MySqlConnector;
+using Newtonsoft.Json;
 using PreMailer.Net;
 using RushMyBookings.Crm.Entities;
 using RushMyBookings.Crm.Helpers;
@@ -27,6 +28,8 @@ namespace RushMyBookings.Crm.Controllers;
 
 public class BookingsController(ICrmDataService dataService, IBookingFileService fileService) : CrmControllerBase(dataService)
 {
+    private static bool IsCancellation(BookingDetail booking) =>
+    booking.TypeName?.Contains("cancel", StringComparison.OrdinalIgnoreCase) == true;
     [HttpGet]
     public async Task<IActionResult> Create()
     {
@@ -141,8 +144,9 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
         if (!await CanAccessBookingAsync(id)) return RedirectToAction("Index", "Home");
 
         var model = await DataService.GetBookingForEditAsync(id);
+      
         if (model is null) return NotFound();
-
+       
         return View("Create", model);
     }
 
@@ -556,7 +560,6 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
     public async Task<IActionResult> TFNManagement() =>
     View(await DataService.GetTfnsAsync());
 
-    // Add (id null) aur Edit (id diya) dono ek hi form se
     [HttpGet]
     public async Task<IActionResult> TfnForm(int? id)
     {
@@ -685,17 +688,54 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
 
 
 
+    //[HttpGet]
+    //public async Task<IActionResult> Email(int id)
+    //{
+    //    ViewData["AckUrl"] = AckUrl(id);
+    //    var booking = await DataService.GetBookingByIdAsync(id);
+
+    //    if (booking is null)
+    //    {
+    //        return NotFound();
+    //    }
+
+    //    // "Cancelation & Future Credit" -> cancellation email
+    //    var isCancel = booking.TypeName?.Contains("cancel", StringComparison.OrdinalIgnoreCase) == true;
+
+    //    return View(isCancel ? "EmailPreviewCancel" : "EmailPreview", booking);
+    //}
+
+    private static string ResolveEmailViewName(BookingDetail booking) =>
+    booking.TypeName?.Trim() switch
+    {
+        "New Booking" => "EmailPreviewNewBooking",
+        "Changes" => "EmailPreviewChanges",
+        "Cancelation & Refund" => "EmailPreviewCancel",
+        "Cancelation & Future Credit" => "EmailPreviewCancelCredit",
+        _ => "EmailPreviewChanges"
+    };
     [HttpGet]
     public async Task<IActionResult> Email(int id)
     {
         ViewData["AckUrl"] = AckUrl(id);
         var booking = await DataService.GetBookingByIdAsync(id);
+        //var Json = JsonConvert.SerializeObject(booking);
         if (booking is null)
         {
             return NotFound();
         }
 
-        return View("EmailPreview", booking);
+        //var viewName = booking.TypeName?.Trim() switch
+        //{
+        //    "New Booking" => "EmailPreviewNewBooking",
+        //    "Changes" => "EmailPreviewChanges",
+        //    "Cancelation & Refund" => "EmailPreviewCancel",
+        //    "Cancelation & Future Credit" => "EmailPreviewCancelCredit",
+        //    _ => "EmailPreviewChanges"
+        //};
+        return View(ResolveEmailViewName(booking), booking);
+
+        //return View(viewName, booking);
     }
 
     [HttpPost]
@@ -747,8 +787,18 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
 
         // Same view as the preview, without the Send buttons
         ViewData["IsEmail"] = true;
-        var html = await RenderViewToStringAsync(viewEngine, "EmailPreview", booking);
+        var isCancel = IsCancellation(booking);
+        //var html = await RenderViewToStringAsync(
+        //    viewEngine,
+        //    isCancel ? "EmailPreviewCancel" : "EmailPreview",
+        //    booking);
+
+        var html = await RenderViewToStringAsync(
+    viewEngine,
+    ResolveEmailViewName(booking),
+    booking);
         html = PreMailer.Net.PreMailer.MoveCssInline(html, removeStyleElements: false).Html;
+
 
         var companyName = string.IsNullOrWhiteSpace(supplier.Name) ? "RushMyFlight" : supplier.Name.Trim();
 
@@ -763,8 +813,10 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
             message.ReplyTo.Add(replyTo);
         }
         message.Subject = string.IsNullOrWhiteSpace(booking.CustomEmailSubject)
-            ? $"{companyName} - Booking {booking.ReferenceNo}"
-            : booking.CustomEmailSubject.Trim();
+    ? (isCancel
+        ? $"{companyName} - Cancellation {booking.ReferenceNo}"
+        : $"{companyName} - Booking {booking.ReferenceNo}")
+    : booking.CustomEmailSubject.Trim();
         message.Body = new BodyBuilder { HtmlBody = html }.ToMessageBody();
 
         var host = config["Smtp:Host"] ?? "smtp.gmail.com";

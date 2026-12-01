@@ -3892,3 +3892,67 @@ a:focus-visible,
         font-size: 12px;
     }
 }
+.sidebar-collapse-btn,
+.sidebar-open-btn {
+    display: none;
+}
+
+@media (min-width: 901px) {
+    .sidebar-collapse-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        width: 32px;
+        height: 32px;
+        border: 1px solid rgba(255,255,255,.2);
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+    }
+
+        .sidebar-collapse-btn:hover {
+            background: rgba(255,255,255,.1);
+        }
+
+    .sidebar-open-btn {
+        position: fixed;
+        top: 14px;
+        left: 14px;
+        z-index: 50;
+        width: 40px;
+        height: 40px;
+        align-items: center;
+        justify-content: center;
+        border: 0;
+        border-radius: 10px;
+        background: #ed4214;
+        color: #fff;
+        font-size: 20px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0,0,0,.2);
+    }
+
+    /* collapsed state */
+    .app.sidebar-collapsed .sidebar {
+        display: none;
+    }
+
+    .app.sidebar-collapsed .sidebar-open-btn {
+        display: inline-flex;
+    }
+
+    .app.sidebar-collapsed {
+        grid-template-columns: 1fr;
+    }
+        /* agar .app grid hai */
+        .app.sidebar-collapsed .content {
+            margin-left: 0;
+        }
+        /* agar sidebar fixed hai */
+        .app.sidebar-collapsed .content {
+            padding-left: 70px;
+        }
+    /* button content ke upar na aaye */
+}

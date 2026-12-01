@@ -5,7 +5,8 @@
     var result = Model.Bookings;
     var f = Model.Filter;
     var restricted = CrmAccess.IsRestricted(User);
-
+    ViewData["ActiveNav"] = "bookings";
+    ViewData["SidebarCollapsed"] = true;
 }
 <style>
     .action-icons .inline-action {

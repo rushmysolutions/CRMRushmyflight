@@ -34,11 +34,13 @@ public class CrmDbContext(DbContextOptions<CrmDbContext> options) : DbContext(op
             entity.Property(e => e.Currency).HasColumnName("bookingcurrency");
             entity.Property(e => e.CreatedDate).HasColumnName("date");
             entity.Property(e => e.TravelDate).HasColumnName("travellingdate");
+            entity.Property(e => e.Creditvaliddate).HasColumnName("creditvaliddate");
             entity.Property(e => e.AssignedUser).HasColumnName("assigneduser");
             entity.Property(e => e.FlightInfo).HasColumnName("flight_info");
             entity.Property(e => e.Supplier).HasColumnName("tsupplier");
             entity.Property(e => e.TicketCost).HasColumnName("aticketcost");
             entity.Property(e => e.McoAmount).HasColumnName("amco");
+            entity.Property(e => e.Creditvalue).HasColumnName("tcreditvalue");
             entity.Property(e => e.PaymentMethod).HasColumnName("paymentmethod");
             entity.Property(e => e.City).HasColumnName("city");
             entity.Property(e => e.State).HasColumnName("state");

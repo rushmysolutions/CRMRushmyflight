@@ -52,6 +52,10 @@ public sealed class BookingDetail
     public string? AssignedUserId { get; init; }
     public string? AssignedUserName { get; init; }
     public string? CreatedById { get; init; }
+    public string? Creditvalue { get; init; }
+    public string? Creditvaliddate { get; set; }
+
+
     public string? CreatedByName { get; init; }
     public int PassengerCount { get; init; }
     public int CommentCount { get; init; }

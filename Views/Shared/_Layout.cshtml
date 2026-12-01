@@ -14,14 +14,16 @@
           integrity="sha512-..."
           crossorigin="anonymous"
           referrerpolicy="no-referrer" />
+
 </head>
 <body>
     @{
         var isInternal = AttendanceAccess.IsInternalPortal(User);
         var isCrm = !isInternal;
         var activeNav = ViewData["ActiveNav"]?.ToString() ?? "";
+        var sidebarCollapsed = ViewData["SidebarCollapsed"] as bool? == true;
     }
-    <div class="app" id="app">
+    <div class="app @(sidebarCollapsed ? "sidebar-collapsed" : "")" id="app">
         <header class="mobile-topbar">
             <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
                 <span></span><span></span><span></span>
@@ -44,6 +46,10 @@
                     <h1>Rush My Bookings</h1>
                     <p>@(isInternal ? "Internal Attendance" : "Travel CRM")</p>
                 </div>
+                <button type="button" class="sidebar-collapse-btn" id="sidebarCollapse"
+                        aria-label="Hide sidebar" title="Hide sidebar">
+                    &#10094;
+                </button>
                 <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close menu">&times;</button>
             </div>
             <nav>
@@ -193,6 +199,10 @@
             }
         </aside>
         <main class="content">
+            <button type="button" class="sidebar-open-btn" id="sidebarOpenDesktop"
+                    aria-label="Show sidebar" title="Show sidebar">
+                &#9776;
+            </button>
             <div id="pwaInstallBanner" class="pwa-banner" hidden>
                 <div class="pwa-banner-copy">
                     <strong>Install Rush My Bookings</strong>
@@ -245,6 +255,20 @@
             });
             document.querySelectorAll('#sidebar a.nav-link').forEach(function(link) {
                 link.addEventListener('click', function() { setOpen(false); });
+            });
+        })();
+    </script>
+    <script>
+        (function() {
+            var app = document.getElementById('app');
+            var hideBtn = document.getElementById('sidebarCollapse');
+            var showBtn = document.getElementById('sidebarOpenDesktop');
+            if (!app) return;
+            if (hideBtn) hideBtn.addEventListener('click', function() {
+                app.classList.add('sidebar-collapsed');
+            });
+            if (showBtn) showBtn.addEventListener('click', function() {
+                app.classList.remove('sidebar-collapsed');
             });
         })();
     </script>
