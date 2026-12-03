@@ -391,6 +391,8 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
             ModelState.AddModelError(string.Empty, "At least one passenger with a name is required.");
         }
 
+        FlightInfoFits(model);
+
         return ModelState.IsValid;
     }
 
@@ -653,15 +655,14 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
         var folder = Path.Combine(env.WebRootPath, "uploads", "junk");
         Directory.CreateDirectory(folder);
 
-        var name = $"{Random.Shared.Next(100, 999)}_{DateTime.Now:yyyyMMdd}_{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
+        var name = $"{Random.Shared.Next(100, 999)}_{CrmTime.Now():yyyyMMdd}_{Guid.NewGuid():N}{ext.ToLowerInvariant()}";
         await using (var stream = System.IO.File.Create(Path.Combine(folder, name)))
         {
             await file.CopyToAsync(stream);
         }
 
-        // absolute URL so the image also loads in emails
-        var url = $"{Request.Scheme}://{Request.Host}{Url.Content($"~/uploads/junk/{name}")}";
-        return Json(new { url });
+        // root-relative — TinyMCE convert_urls is off, emails absolutize on send
+        return Json(new { url = Url.Content($"~/uploads/junk/{name}") });
     }
 
 
@@ -670,7 +671,11 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
         var html = model.FlightPnr;
         if (string.IsNullOrEmpty(html)) return true;
 
-        if (html.Contains("data:image", StringComparison.OrdinalIgnoreCase))
+        html = NormalizeFlightInfoUrls(html);
+        model.FlightPnr = html;
+
+        if (html.Contains("data:image", StringComparison.OrdinalIgnoreCase)
+            || html.Contains("blob:", StringComparison.OrdinalIgnoreCase))
         {
             ModelState.AddModelError(nameof(model.FlightPnr), "An image in Flight Information was not uploaded. Remove it and add it again.");
             return false;
@@ -681,6 +686,23 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
             return false;
         }
         return true;
+    }
+
+    internal static string NormalizeFlightInfoUrls(string html)
+    {
+        if (string.IsNullOrEmpty(html)) return html;
+        return html
+            .Replace("../../uploads/", "/uploads/", StringComparison.OrdinalIgnoreCase)
+            .Replace("../uploads/", "/uploads/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private string AbsolutizeFlightInfoForEmail(string? html)
+    {
+        if (string.IsNullOrEmpty(html)) return html ?? "";
+        html = NormalizeFlightInfoUrls(html);
+        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        return html.Replace("src=\"/uploads/", $"src=\"{baseUrl}/uploads/", StringComparison.OrdinalIgnoreCase)
+                   .Replace("src='/uploads/", $"src='{baseUrl}/uploads/", StringComparison.OrdinalIgnoreCase);
     }
 
 
@@ -748,6 +770,7 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
         // Same view as the preview, without the Send buttons
         ViewData["IsEmail"] = true;
         var html = await RenderViewToStringAsync(viewEngine, "EmailPreview", booking);
+        html = AbsolutizeFlightInfoForEmail(html);
         html = PreMailer.Net.PreMailer.MoveCssInline(html, removeStyleElements: false).Html;
 
         var companyName = string.IsNullOrWhiteSpace(supplier.Name) ? "RushMyFlight" : supplier.Name.Trim();
@@ -980,6 +1003,7 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
         // Same view as the e-ticket preview, without the Send buttons
         ViewData["IsEmail"] = true;
         var html = await RenderViewToStringAsync(viewEngine, "ETicketPreview", booking);
+        html = AbsolutizeFlightInfoForEmail(html);
         html = PreMailer.Net.PreMailer.MoveCssInline(html, removeStyleElements: false).Html;
 
         var companyName = string.IsNullOrWhiteSpace(supplier.Name) ? "RushMyFlight" : supplier.Name.Trim();

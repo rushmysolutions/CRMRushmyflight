@@ -44,6 +44,9 @@
                     <h1>Rush My Bookings</h1>
                     <p>@(isInternal ? "Internal Attendance" : "Travel CRM")</p>
                 </div>
+                <button type="button" class="sidebar-hide-desktop" id="sidebarHideDesktop" aria-label="Hide menu" title="Hide menu">
+                    <i class="fa-solid fa-angles-left"></i>
+                </button>
                 <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close menu">&times;</button>
             </div>
             <nav>
@@ -192,6 +195,9 @@
                 </div>
             }
         </aside>
+        <button type="button" class="sidebar-show-desktop" id="sidebarShowDesktop" aria-label="Show menu" title="Show menu">
+            <i class="fa-solid fa-angles-right"></i>
+        </button>
         <main class="content">
             <div id="pwaInstallBanner" class="pwa-banner" hidden>
                 <div class="pwa-banner-copy">
@@ -222,7 +228,16 @@
             var toggle = document.getElementById('menuToggle');
             var closeBtn = document.getElementById('sidebarClose');
             var backdrop = document.getElementById('sidebarBackdrop');
+            var hideDesktop = document.getElementById('sidebarHideDesktop');
+            var showDesktop = document.getElementById('sidebarShowDesktop');
             if (!app || !toggle) return;
+
+            var DESKTOP = '(min-width: 901px)';
+            var KEY = 'crm.navCollapsed';
+
+            function isDesktop() {
+                return window.matchMedia(DESKTOP).matches;
+            }
 
             function setOpen(open) {
                 app.classList.toggle('nav-open', open);
@@ -230,6 +245,15 @@
                 toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
                 if (backdrop) backdrop.hidden = !open;
                 document.body.classList.toggle('no-scroll', open);
+            }
+
+            function setCollapsed(collapsed) {
+                if (!isDesktop()) {
+                    app.classList.remove('nav-collapsed');
+                    return;
+                }
+                app.classList.toggle('nav-collapsed', !!collapsed);
+                try { localStorage.setItem(KEY, collapsed ? '1' : '0'); } catch (e) { }
             }
 
             toggle.addEventListener('click', function() {
@@ -241,11 +265,23 @@
                 if (e.key === 'Escape') setOpen(false);
             });
             window.addEventListener('resize', function() {
-                if (window.matchMedia('(min-width: 901px)').matches) setOpen(false);
+                if (isDesktop()) setOpen(false);
+                setCollapsed(isDesktop() && localStorage.getItem(KEY) === '1');
             });
             document.querySelectorAll('#sidebar a.nav-link').forEach(function(link) {
                 link.addEventListener('click', function() { setOpen(false); });
             });
+
+            if (hideDesktop) {
+                hideDesktop.addEventListener('click', function() { setCollapsed(true); });
+            }
+            if (showDesktop) {
+                showDesktop.addEventListener('click', function() { setCollapsed(false); });
+            }
+
+            try {
+                if (localStorage.getItem(KEY) === '1') setCollapsed(true);
+            } catch (e) { }
         })();
     </script>
     <script src="~/js/pwa.js" asp-append-version="true"></script>

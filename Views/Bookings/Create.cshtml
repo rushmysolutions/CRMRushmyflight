@@ -737,7 +737,7 @@
                                 @if (file.IsImage)
                                 {
                                     <a class="attachment-thumb" asp-action="DownloadAttachment" asp-route-file="@file.FileName" target="_blank">
-                                        <img src="@($"{uploadsBase}{file.FileName}")"
+                                        <img src="@($"{uploadsBase}{Uri.EscapeDataString(file.FileName)}")"
                                              alt="@file.DisplayName"
                                              onerror="this.closest('.attachment-thumb').classList.add('broken-image')" />
                                     </a>
@@ -895,21 +895,20 @@
                 status.classList.toggle('is-error', !!isError);
             }
 
+            // Fix broken itin images: don't let TinyMCE turn /uploads/... into ../uploads/...
             tinymce.init({
                 selector: '#FlightPnr',
                 height: 420,
                 menubar: false,
                 branding: false,
-                plugins: 'lists link table image code paste',
+                plugins: 'lists link table image code',
                 toolbar: 'undo redo | blocks | bold italic underline | forecolor backcolor | bullist numlist | alignleft aligncenter alignright | link image table | removeformat code',
-
-                // Copied content ke colors, fonts, sizes aur spacing waise hi rakhta hai
                 paste_as_text: false,
-                paste_webkit_styles: 'all',
-                paste_remove_styles_if_webkit: false,
-                paste_data_images: false,
-
-                // Image upload ke liye existing endpoint
+                paste_data_images: true,
+                automatic_uploads: true,
+                relative_urls: false,
+                remove_script_host: false,
+                convert_urls: false,
                 images_upload_handler: function(blobInfo) {
                     const fd = new FormData();
                     fd.append('file', blobInfo.blob(), blobInfo.filename());
@@ -922,34 +921,52 @@
                         });
                     });
                 },
-
                 setup: function(editor) {
-                    // Khali editor ko "" save karo, taaki [Required] pakad sake (warna "<p></p>" pass ho jaata)
                     editor.on('SaveContent', function(e) {
-                        if (!editor.getContent({ format: 'text' }).trim()) e.content = '';
+                        var hasText = !!editor.getContent({ format: 'text' }).trim();
+                        var hasMedia = !!editor.getBody().querySelector('img, table');
+                        if (!hasText && !hasMedia) e.content = '';
                     });
-
-                    // Server se error aaya ho to editor ka border bhi red karo
                     editor.on('init', function() {
-                        const msg = document.querySelector('[data-valmsg-for="FlightPnr"]');
+                        var msg = document.querySelector('[data-valmsg-for="FlightPnr"]');
                         if (msg && msg.textContent.trim()) {
                             editor.getContainer().classList.add('input-validation-error');
                         }
+                        // old rows may have ../uploads/junk from TinyMCE rewrite
+                        var html = editor.getContent();
+                        var fixed = html
+                            .replace(/(src=["'])\.\.\/\.\.\/uploads\//gi, '$1/uploads/')
+                            .replace(/(src=["'])\.\.\/uploads\//gi, '$1/uploads/');
+                        if (fixed !== html) editor.setContent(fixed);
                     });
                 }
             });
 
             form.addEventListener('submit', function(e) {
-                tinymce.triggerSave();
-
-                const size = byteLength(source.value);
-                if (size > MAX_BYTES) {
-                    e.preventDefault();
-                    setStatus('Flight information is too large (' + Math.round(size / 1024) + ' KB). Content ya images kam karo.', true);
-                    document.querySelector('.tox-tinymce')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                } else {
-                    setStatus('');
+                e.preventDefault();
+                var editor = tinymce.get('FlightPnr');
+                if (!editor) {
+                    form.submit();
+                    return;
                 }
+
+                editor.uploadImages().then(function() {
+                    editor.save();
+                    var html = source.value || '';
+                    if (html.indexOf('blob:') >= 0 || /data:image/i.test(html)) {
+                        setStatus('Image upload still running. Wait a second and save again.', true);
+                        return;
+                    }
+                    if (byteLength(html) > MAX_BYTES) {
+                        setStatus('Flight information is too large (' + Math.round(byteLength(html) / 1024) + ' KB). Remove some images.', true);
+                        document.querySelector('.tox-tinymce')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return;
+                    }
+                    setStatus('');
+                    form.submit();
+                }).catch(function() {
+                    setStatus('Image upload failed. Try again.', true);
+                });
             });
         })();
     </script>

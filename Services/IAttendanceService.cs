@@ -78,6 +78,14 @@ public interface IAttendanceService
         string? dailyPlan = null,
         string? endOfDaySummary = null);
 
+    /// <summary>
+    /// Flexible timing only: opt out a day that was left open (forgot opt-out).
+    /// </summary>
+    Task<(bool Ok, string Message)> OptOutFlexibleOpenDayAsync(
+        int employeeId,
+        DateOnly date,
+        string? endOfDaySummary = null);
+
     /// <summary>Employee marks Leave (or updates status before opt-in) for today.</summary>
     Task<(bool Ok, string Message)> MarkOwnStatusAsync(int employeeId, string status);
 

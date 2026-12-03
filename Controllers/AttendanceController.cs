@@ -36,9 +36,13 @@ public class AttendanceController(IAttendanceService attendance) : Controller
             return View("NoAccess");
         }
 
-        var (y, m) = AttendancePeriodHelper.Clamp(year, month);
         var work = await attendance.ResolveWorkDayAsync(employeeId);
         var today = work.AttendanceDate;
+        // Default calendar to the attendance work-day month (not only DateTime.Today),
+        // so an open flexible day from yesterday still shows Opt-out correctly.
+        var (y, m) = year is null && month is null
+            ? AttendancePeriodHelper.Clamp(today.Year, today.Month)
+            : AttendancePeriodHelper.Clamp(year, month);
         ViewBag.ShiftLabel = work.IsFlexibleTiming
             ? "Flexible timing — opt in / opt out any time"
             : work.HasShift
@@ -72,6 +76,27 @@ public class AttendanceController(IAttendanceService attendance) : Controller
         var day = monthView.Days.FirstOrDefault(d => d.Date == selectedDate);
         // Only default to Present for today (opt-in dropdown). Past unmarked days stay blank.
         var status = day?.Status;
+        var optIn = day?.OptIn;
+        var optOut = day?.OptOut;
+        var hasOptedIn = day?.HasOptedIn == true;
+        var hasOptedOut = day?.HasOptedOut == true;
+        var remarks = day?.Remarks;
+
+        // Work day may fall outside the visible month grid (month boundary); load punch directly.
+        if (selectedDate == today && day is null)
+        {
+            var todayRec = await attendance.GetTodayAttendanceAsync(employeeId);
+            if (todayRec is not null)
+            {
+                optIn = todayRec.OptInTime;
+                optOut = todayRec.OptOutTime;
+                hasOptedIn = todayRec.OptInTime.HasValue;
+                hasOptedOut = todayRec.OptOutTime.HasValue;
+                remarks = todayRec.Remarks;
+                status = todayRec.Status;
+            }
+        }
+
         if (string.IsNullOrEmpty(status) && selectedDate == today)
         {
             status = DailyAttendanceStatus.Present;
@@ -82,12 +107,12 @@ public class AttendanceController(IAttendanceService attendance) : Controller
             EmployeeId = employeeId,
             EmployeeName = employee.FullName,
             AttendanceDate = selectedDate,
-            OptInTime = day?.OptIn,
-            OptOutTime = day?.OptOut,
-            HasOptedIn = day?.HasOptedIn == true,
-            HasOptedOut = day?.HasOptedOut == true,
+            OptInTime = optIn,
+            OptOutTime = optOut,
+            HasOptedIn = hasOptedIn,
+            HasOptedOut = hasOptedOut,
             Status = status ?? string.Empty,
-            Remarks = day?.Remarks,
+            Remarks = remarks,
             MonthLocked = monthLocked
         };
 
@@ -118,6 +143,35 @@ public class AttendanceController(IAttendanceService attendance) : Controller
         var employeeId = AttendanceAccess.GetEmployeeId(User)!.Value;
         var result = await attendance.ToggleOptInOutAsync(
             employeeId, status, workMode, linkedStaffingAccountId, linkedStaffingMeetingId, dailyPlan, endOfDaySummary);
+        TempData[result.Ok ? "AttendanceSuccess" : "AttendanceError"] = result.Message;
+
+        var today = (await attendance.ResolveWorkDayAsync(employeeId)).AttendanceDate;
+        return RedirectToAction(nameof(Index), new
+        {
+            year = today.Year,
+            month = today.Month,
+            date = today.ToString("yyyy-MM-dd")
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> OptOutFlexibleOpenDay(string date, string? endOfDaySummary = null)
+    {
+        var denied = RequireAttendanceEmployee();
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        if (!DateOnly.TryParse(date, out var parsed))
+        {
+            TempData["AttendanceError"] = "Invalid attendance date.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var employeeId = AttendanceAccess.GetEmployeeId(User)!.Value;
+        var result = await attendance.OptOutFlexibleOpenDayAsync(employeeId, parsed, endOfDaySummary);
         TempData[result.Ok ? "AttendanceSuccess" : "AttendanceError"] = result.Message;
 
         var today = (await attendance.ResolveWorkDayAsync(employeeId)).AttendanceDate;

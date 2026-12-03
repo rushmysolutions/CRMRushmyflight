@@ -418,20 +418,13 @@ public partial class AttendanceService
         }
 
         // Flexible staff may start late at night and finish after midnight.
-        // Open yesterday stays "today" only until 4:00 AM; after that we auto opt-out
-        // and the calendar day takes over. Fixed shifts are unchanged.
+        // If yesterday is still opted in (no opt-out), that open day stays "today"
+        // until they opt out — then the calendar day takes over again.
         if (isFlexible)
         {
-            var calendarToday = DateOnly.FromDateTime(now);
-            var clock = now.TimeOfDay;
-
-            if (clock >= AttendanceClock.EarlyMorningCutoff)
+            var yesterday = DateOnly.FromDateTime(now).AddDays(-1);
+            if (attendanceDate == DateOnly.FromDateTime(now))
             {
-                await AutoCloseFlexibleMissedOptOutsAsync(employeeId, calendarToday);
-            }
-            else if (attendanceDate == calendarToday)
-            {
-                var yesterday = calendarToday.AddDays(-1);
                 var openYesterday = await db.DailyAttendances.AsNoTracking()
                     .FirstOrDefaultAsync(a => a.EmployeeId == employeeId
                         && a.AttendanceDate == yesterday
@@ -456,38 +449,6 @@ public partial class AttendanceService
             IsFlexibleTiming = isFlexible,
             EarlyMorningPreviousDay = earlyMorning
         };
-    }
-
-    /// <summary>
-    /// Flexible timing only: any prior day still opted in without opt-out is closed at 4:00 AM.
-    /// </summary>
-    private async Task AutoCloseFlexibleMissedOptOutsAsync(int employeeId, DateOnly calendarToday)
-    {
-        var open = await db.DailyAttendances
-            .Where(a => a.EmployeeId == employeeId
-                && a.AttendanceDate < calendarToday
-                && a.OptInTime != null
-                && a.OptOutTime == null)
-            .ToListAsync();
-
-        if (open.Count == 0)
-        {
-            return;
-        }
-
-        var cutoff = AttendanceClock.EarlyMorningCutoff;
-        foreach (var row in open)
-        {
-            row.OptOutTime = cutoff;
-            row.WorkMinutes = AttendanceClock.CalcWorkMinutes(row.OptInTime!.Value, cutoff);
-            row.MarkedAt = DateTime.UtcNow;
-            row.Source = "Auto";
-            row.Remarks = string.IsNullOrWhiteSpace(row.Remarks)
-                ? "Auto opt-out at 4:00 AM (flexible timing)"
-                : row.Remarks;
-        }
-
-        await db.SaveChangesAsync();
     }
 
     /// <summary>All week-off dates for one employee in a date range (schedule + roster).</summary>

@@ -883,6 +883,63 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
         return (true, "Opted out. Attendance will use this for the month report.");
     }
 
+    public async Task<(bool Ok, string Message)> OptOutFlexibleOpenDayAsync(
+        int employeeId,
+        DateOnly date,
+        string? endOfDaySummary = null)
+    {
+        var employee = await db.Employees.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.EmployeeId == employeeId && e.IsActive);
+        if (employee is null)
+        {
+            return (false, "Employee not found or inactive.");
+        }
+
+        var work = await ResolveWorkDayAsync(employeeId);
+        if (!work.IsFlexibleTiming)
+        {
+            return (false, "Late opt-out is only available for flexible timing.");
+        }
+
+        if (date > DateOnly.FromDateTime(DateTime.Today) && date > work.AttendanceDate)
+        {
+            return (false, "Future dates cannot be opted out.");
+        }
+
+        if (await IsMonthLockedAsync(employeeId, date.Year, date.Month))
+        {
+            return (false, "This month is locked. Contact HR to make changes.");
+        }
+
+        var existing = await db.DailyAttendances
+            .FirstOrDefaultAsync(a => a.EmployeeId == employeeId && a.AttendanceDate == date);
+
+        if (existing is null || !existing.OptInTime.HasValue)
+        {
+            return (false, "No open opt-in found for that day.");
+        }
+
+        if (existing.OptOutTime.HasValue)
+        {
+            return (false, "You have already opted out for that day.");
+        }
+
+        var nowLocal = DateTime.Now;
+        var now = new TimeSpan(nowLocal.Hour, nowLocal.Minute, 0);
+        existing.OptOutTime = now;
+        existing.WorkMinutes = AttendanceClock.CalcWorkMinutes(existing.OptInTime.Value, now);
+        existing.MarkedByEmployeeId = employeeId;
+        existing.MarkedAt = DateTime.UtcNow;
+        existing.Source = "Self";
+        if (!string.IsNullOrWhiteSpace(endOfDaySummary))
+        {
+            existing.EndOfDaySummary = Truncate(endOfDaySummary, 1000);
+        }
+
+        await db.SaveChangesAsync();
+        return (true, $"Opted out for {date:dd MMM yyyy}. You can continue with today.");
+    }
+
     private static string? NormalizeWorkMode(string? workMode)
     {
         if (string.IsNullOrWhiteSpace(workMode)) return null;
@@ -1659,10 +1716,9 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
         var changed = false;
         foreach (var row in open)
         {
-            // Night shifts / flexible before 4 AM: don't half-day while that attendance day is still open.
-            // Flexible after 4 AM: ResolveWorkDay auto opt-outs (same DbContext updates this row).
+            // Night shifts: don't half-day while the same attendance day is still open after midnight.
             var current = (await ResolveWorkDayAsync(row.EmployeeId)).AttendanceDate;
-            if (row.OptOutTime.HasValue || row.AttendanceDate >= current)
+            if (row.AttendanceDate >= current)
             {
                 continue;
             }

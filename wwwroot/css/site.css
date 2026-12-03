@@ -58,6 +58,64 @@ body.no-scroll {
     min-width: 0;
 }
 
+.app.nav-collapsed {
+    grid-template-columns: 1fr;
+}
+
+.app.nav-collapsed .sidebar {
+    display: none;
+}
+
+/* nav open → only hide; nav collapsed → only show */
+.sidebar-hide-desktop {
+    margin-left: auto;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.sidebar-hide-desktop:hover {
+    background: rgba(237, 66, 20, 0.35);
+}
+
+.app.nav-collapsed .sidebar-hide-desktop {
+    display: none;
+}
+
+.sidebar-show-desktop {
+    position: fixed;
+    top: 18px;
+    left: 14px;
+    z-index: 45;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 11px;
+    border: 1px solid #e5e8ee;
+    background: #fff;
+    color: #12151b;
+    box-shadow: 0 4px 14px rgba(15, 18, 24, 0.12);
+    cursor: pointer;
+    display: none;
+    place-items: center;
+}
+
+.app.nav-collapsed .sidebar-show-desktop {
+    display: grid;
+}
+
+.sidebar-show-desktop:hover {
+    color: #ed4214;
+}
+
 .mobile-topbar {
     display: none;
 }
@@ -941,6 +999,11 @@ a.link {
     padding: 12px;
     overflow: auto;
     max-height: 320px;
+}
+
+.flight-html img {
+    max-width: 100%;
+    height: auto;
 }
 
 .comment {
@@ -1867,6 +1930,10 @@ a.link {
 
 .attachment-thumb.broken-image {
     background: #fdeee9;
+}
+
+.attachment-thumb.broken-image img {
+    display: none;
 }
 
 .attachment-thumb.broken-image::after {
@@ -2828,6 +2895,19 @@ a:focus-visible,
         border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         box-shadow: 0 6px 18px rgba(15, 18, 24, 0.18);
         flex-shrink: 0;
+    }
+
+    .sidebar-hide-desktop,
+    .sidebar-show-desktop {
+        display: none !important;
+    }
+
+    .app.nav-collapsed {
+        grid-template-columns: 1fr;
+    }
+
+    .app.nav-collapsed .sidebar {
+        display: flex;
     }
 
     .menu-toggle {
