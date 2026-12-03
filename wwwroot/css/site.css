@@ -3892,67 +3892,42 @@ a:focus-visible,
         font-size: 12px;
     }
 }
-.sidebar-collapse-btn,
-.sidebar-open-btn {
-    display: none;
+.select-small {
+    border-radius: 6px;
+    padding: 5px 25px 5px 10px;
+    background-position: right 7px center;
+    font-size: 12px;
 }
+.select-min {width: 150px;}
+.link-created {
+    padding: 6px 12px 0 0;
+    font-size: 11px;
+}
+.attach-count-wrap {
+    position: relative;
+    width: 32px;
+    height: 32px;
 
-@media (min-width: 901px) {
-    .sidebar-collapse-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-left: auto;
-        width: 32px;
-        height: 32px;
-        border: 1px solid rgba(255,255,255,.2);
-        border-radius: 8px;
-        background: transparent;
+    .attach-count {
+        position: absolute;
+        width: 17px;
+        height: 17px;
         color: #fff;
-        cursor: pointer;
-    }
-
-        .sidebar-collapse-btn:hover {
-            background: rgba(255,255,255,.1);
-        }
-
-    .sidebar-open-btn {
-        position: fixed;
-        top: 14px;
-        left: 14px;
-        z-index: 50;
-        width: 40px;
-        height: 40px;
-        align-items: center;
+        background: orangered;
+        display: flex;
         justify-content: center;
-        border: 0;
-        border-radius: 10px;
-        background: #ed4214;
-        color: #fff;
-        font-size: 20px;
-        cursor: pointer;
-        box-shadow: 0 4px 12px rgba(0,0,0,.2);
+        align-items: center;
+        font-size: 9px;
+        border-radius: 50%;
+        top: -8px;
+        right: 0;
     }
-
-    /* collapsed state */
-    .app.sidebar-collapsed .sidebar {
-        display: none;
+}
+.booking-outer {
+    th {
+        font-size: 11px !important;
     }
-
-    .app.sidebar-collapsed .sidebar-open-btn {
-        display: inline-flex;
+    td {
+        padding: 6px 10px !important;
     }
-
-    .app.sidebar-collapsed {
-        grid-template-columns: 1fr;
-    }
-        /* agar .app grid hai */
-        .app.sidebar-collapsed .content {
-            margin-left: 0;
-        }
-        /* agar sidebar fixed hai */
-        .app.sidebar-collapsed .content {
-            padding-left: 70px;
-        }
-    /* button content ke upar na aaye */
 }

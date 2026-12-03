@@ -1659,9 +1659,10 @@ public partial class AttendanceService(AttendanceDbContext db) : IAttendanceServ
         var changed = false;
         foreach (var row in open)
         {
-            // Night shifts: don't half-day while the same attendance day is still open after midnight.
+            // Night shifts / flexible before 4 AM: don't half-day while that attendance day is still open.
+            // Flexible after 4 AM: ResolveWorkDay auto opt-outs (same DbContext updates this row).
             var current = (await ResolveWorkDayAsync(row.EmployeeId)).AttendanceDate;
-            if (row.AttendanceDate >= current)
+            if (row.OptOutTime.HasValue || row.AttendanceDate >= current)
             {
                 continue;
             }

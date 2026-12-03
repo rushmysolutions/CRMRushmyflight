@@ -188,7 +188,14 @@
                 </div>
                 @if (mark.HasOptedIn && !mark.HasOptedOut)
                 {
-                    <p class="muted" style="margin-top:12px;">No opt-out — counts as Half Day after the day ends.</p>
+                    @if (ViewBag.IsFlexibleTiming is true)
+                    {
+                        <p class="muted" style="margin-top:12px;">No opt-out — auto opted out after 4:00 AM (flexible timing).</p>
+                    }
+                    else
+                    {
+                        <p class="muted" style="margin-top:12px;">No opt-out — counts as Half Day after the day ends.</p>
+                    }
                 }
             </div>
         }
@@ -205,7 +212,14 @@
                 {
                     <p class="opt-state opted-in">You are opted in</p>
                     <p>Status: <span class="badge @StatusBadgeClass(mark.Status)">@StatusLabel(mark.Status)</span></p>
-                    <p class="muted">Click Opt-out when you finish. If you forget, the day becomes Half Day.</p>
+                    @if (ViewBag.IsFlexibleTiming is true)
+                    {
+                        <p class="muted">Click Opt-out when you finish. If you forget, you are auto opted out after 4:00 AM.</p>
+                    }
+                    else
+                    {
+                        <p class="muted">Click Opt-out when you finish. If you forget, the day becomes Half Day.</p>
+                    }
                     <form asp-action="ToggleOptInOut" method="post">
                         @Html.AntiForgeryToken()
                         @if (StaffingAccess.CanAccessStaffing(User))

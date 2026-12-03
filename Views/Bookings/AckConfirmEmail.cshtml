@@ -1,0 +1,297 @@
+﻿@using System.Globalization
+@using System.Text.RegularExpressions
+@model BookingDetail
+@{
+    Layout = null;
+
+    var kind = ViewData["EmailKind"] as string ?? "booking";   // booking | cancel | credit
+
+    var customerName = string.IsNullOrWhiteSpace(Model.CardHolderName) ? Model.CustomerName : Model.CardHolderName;
+    var companyName = string.IsNullOrWhiteSpace(Model.McoSupplierName) ? "RushMyFlight" : Model.McoSupplierName.Trim();
+    var supportPhone = string.IsNullOrWhiteSpace(Model.McoSupplierPhone) ? "+1-888-889-2208" : Model.McoSupplierPhone.Trim();
+    var supportEmail = string.IsNullOrWhiteSpace(Model.McoSupplierFromEmail) ? "support@rushmyflight.com" : Model.McoSupplierFromEmail.Trim();
+    var phoneLink = new string(supportPhone.Where(c => char.IsDigit(c) || c == '+').ToArray());
+    var origin = ((ViewData["PublicOrigin"] as string) ?? $"{Context.Request.Scheme}://{Context.Request.Host}").TrimEnd('/');
+
+    static decimal SumList(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 0m;
+        decimal sum = 0m;
+        foreach (var part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var clean = Regex.Replace(part, @"[^0-9.\-]", "");
+            if (decimal.TryParse(clean, NumberStyles.Number, CultureInfo.InvariantCulture, out var n)) sum += n;
+        }
+        return sum;
+    }
+
+    var currencyCode = string.IsNullOrWhiteSpace(Model.Currency) ? "USD" : Model.Currency.Trim();
+    string Usd(decimal v) => "$" + v.ToString("N2", CultureInfo.InvariantCulture) + " " + currencyCode;
+
+    var mcoValue = double.IsFinite(Model.McoAmount) ? (decimal)Model.McoAmount : 0m;
+    var ticketValue = SumList(Model.TicketCost);
+    var creditValue = SumList(Model.Creditvalue);
+    var refundValue = creditValue > 0 ? creditValue : SumList(Model.PartialRefund);
+
+    var isSplit = string.Equals(Model.SplitCharges?.Trim(), "yes", StringComparison.OrdinalIgnoreCase)
+                  && ticketValue > 0 && mcoValue > 0;
+
+    var airlineName = string.IsNullOrWhiteSpace(Model.Airline) ? "Airline" : Model.Airline.Trim();
+    var airlineAmount = Usd(ticketValue);
+    var companyAmount = Usd(mcoValue);
+
+    var creditValidTill = DateTime.TryParse(Model.Creditvaliddate, out var cv)
+        ? cv.AddYears(1).ToString("ddd, MMM dd, yyyy") : string.Empty;
+
+    var cardLast4 = Regex.Match(Model.CardNumberMasked ?? string.Empty, @"\d{4}\s*$").Value.Trim();
+    var cardEnding = string.IsNullOrEmpty(cardLast4) ? (Model.CardNumberMasked ?? string.Empty) : "****" + cardLast4;
+
+    var statusTitle = kind == "booking" ? "Your Booking is under process." : "Your Cancellation is under process.";
+    var statusText = kind == "booking" ? "Thank you for Authorizing the Payment for your booking."
+                                        : "Thank you for Authorizing the Payment for your cancellation.";
+    var statusNote = kind == "booking" ? "You will soon receive an email confirmation for your e-ticket."
+                                        : "Once approved, you will receive an email confirming the cancellation.";
+    var approveWord = kind == "booking" ? "booking" : "cancellation";
+
+    string FixImg(string? html)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return string.Empty;
+        return Regex.Replace(html, @"(<img\b[^>]*?\bsrc\s*=\s*)([""'])(.*?)\2",
+            m =>
+            {
+                var url = System.Net.WebUtility.HtmlDecode(m.Groups[3].Value).Trim();
+                if (url.Length == 0 || Regex.IsMatch(url, @"^(https?:|data:|cid:|//)", RegexOptions.IgnoreCase))
+                    return m.Value;
+                string path;
+                if (url.StartsWith("/")) path = url;
+                else path = Url.Content("~/" + Regex.Replace(url, @"^(\.\./|\./|~/)+", ""));
+                return m.Groups[1].Value + m.Groups[2].Value + origin + path + m.Groups[2].Value;
+            },
+            RegexOptions.IgnoreCase | RegexOptions.Singleline);
+    }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@companyName - Authorization Received @Model.ReferenceNo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial,Helvetica,sans-serif;
+            font-size: 13px;
+            color: #333333;
+            background: #f3f4f8;
+            line-height: 1.5;
+        }
+
+        table {
+            border-collapse: collapse;
+        }
+
+        .flight-info img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .flight-info table {
+            max-width: 100%;
+        }
+
+        .flight-info .ql-ui {
+            display: none;
+        }
+    </style>
+</head>
+<body style="margin:0; padding:0; background-color:#f3f4f8; font-family:Arial,Helvetica,sans-serif; font-size:13px; color:#333333;">
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f4f8;">
+        <tr>
+            <td align="center" style="padding:0 14px 12px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%; max-width:750px; border-collapse:collapse;">
+
+                    <!-- Header: call us -->
+                    <tr>
+                        <td style="background-color:#00153a; padding:12px 20px;" align="right">
+                            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right" style="border-collapse:collapse;">
+                                <tr>
+                                    <td align="right" valign="middle" style="text-align:right; padding-right:14px;">
+                                        <div style="font-size:13px; line-height:18px; color:#ffffff;">Call us 24/7</div>
+                                        <a href="tel:@phoneLink" style="color:#ffffff; font-size:21px; font-weight:bold; text-decoration:none; line-height:26px;">@supportPhone</a>
+                                    </td>
+                                    <td align="right" valign="middle">
+                                        <img src="https://admin.rushmysolutions.com/img/telecaller.jpg" width="56" height="56" alt="Support agent"
+                                             style="width:56px; height:56px; border-radius:50%; border:2px solid #ffffff; display:block; background-color:#cccccc;">
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Brand + approval line -->
+                    <tr>
+                        <td style="background-color:#ffffff; padding:16px;">
+                            <p style="font-size:10px; color:#666666; margin:0 0 18px;">@companyName</p>
+                            <p style="color: #61873b;font-size: 24px;font-weight: 500;">I <strong>"@customerName"</strong> approve this @approveWord</p>
+                        </td>
+                    </tr>
+
+                    <!-- Booking Status -->
+                    <tr>
+                        <td style="background-color:#00153a; color:#ffffff; font-size:15px; font-weight:bold; padding:7px 12px;">Booking Status</td>
+                    </tr>
+                    <tr>
+                        <td style="background-color:#ffffff; padding:18px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                <tr>
+                                    <td valign="top" style="padding-bottom:16px;">
+                                        <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
+                                            <tr>
+                                                <td width="42" valign="top" style="width:42px; padding-right:8px;">
+                                                    <img src="https://admin.rushmysolutions.com/icons/green-check.png" width="40" height="40" alt="@statusTitle"
+                                                         style="width:40px; height:40px; display:block; border:0;" />
+                                                </td>
+                                                <td valign="top" style="padding-left:12px;">
+                                                    <h3 style="color:#f26a0f; font-size:17px; margin:0 0 4px; font-weight:bold; line-height:1.2;">@statusTitle</h3>
+                                                    <p style="color:#444444; font-size:12px; margin:0 0 6px; line-height:18px;">@statusText</p>
+                                                    <p style="color:#444444; font-size:12px; margin:0; line-height:18px;">@statusNote</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                    <td width="200" valign="top" align="right" style="width:200px; padding-bottom:16px;">
+                                        <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right"
+                                               style="border:1px solid #cccccc; border-collapse:collapse; font-size:12px;">
+                                            <tr>
+                                                <td style="padding:4px 10px; color:#444444;">
+                                                    Booking No:
+                                                    <span style="color:#f26a0f; font-weight:bold; font-size:14px; display:block;">@Model.ReferenceNo</span>
+                                                </td>
+                                            </tr>
+                                            @if (!string.IsNullOrWhiteSpace(Model.Pnr))
+                                            {
+                                                <tr>
+                                                    <td style="padding:4px 10px; color:#444444; border-top:1px solid #cccccc;">
+                                                        Confirmation No: <strong>@Model.Pnr</strong>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Payment Information -->
+                    <tr>
+                        <td style="background-color:#00153a; color:#ffffff; font-size:15px; font-weight:bold; padding:7px 12px;">Payment Information:</td>
+                    </tr>
+                    <tr>
+                        <td style="background-color:#ffffff; padding:16px; font-size:13px; line-height:22px; color:#333333;">
+
+                            @if (kind == "booking")
+                            {
+                                <div>Total Amount: <strong>@FormatHelper.Money(Model.TotalAmount, Model.Currency)</strong></div>
+                                if (isSplit)
+                                {
+                                    <div>Amount Charged Under <strong>@airlineName</strong> for <strong>@airlineAmount</strong>,</div>
+                                    <div>Amount Charged Under <strong>@companyName</strong>: <strong>@companyAmount</strong></div>
+                                }
+                                else
+                                {
+                                    <div>All charges will be processed under <strong>@companyName</strong></div>
+                                }
+                            }
+                            else if (kind == "cancel")
+                            {
+                                if (refundValue > 0)
+                                {
+                                    <div>Refund Amount: <strong>@Usd(refundValue)</strong></div>
+                                }
+                                if (mcoValue > 0)
+                                {
+                                    <div>Cancellation Fee: <strong>@companyAmount</strong> (charged under <strong>@companyName</strong>)</div>
+                                }
+                                if (isSplit)
+                                {
+                                    <div>Amount Charged Under <strong>@airlineName</strong> for <strong>@airlineAmount</strong>,</div>
+                                    <div>Amount Charged Under <strong>@companyName</strong>: <strong>@companyAmount</strong></div>
+                                }
+                            }
+                            else // credit
+                            {
+                                if (mcoValue > 0)
+                                {
+                                    <div>Cancellation Fee: <strong>@companyAmount</strong> (charged under <strong>@companyName</strong>)</div>
+                                }
+                                <div>Travel Credit Value: <strong>@Usd(creditValue)</strong></div>
+                                if (!string.IsNullOrWhiteSpace(creditValidTill))
+                                {
+                                    <div>Valid Till: <strong>@creditValidTill</strong></div>
+                                }
+                            }
+
+                            <div>Card Holder: <strong>@customerName</strong></div>
+                            <div>Card: <strong>@Model.CardNumberMasked</strong></div>
+                            <div>Email Address: <a href="mailto:@Model.Email" style="color:#1a56db;">@Model.Email</a></div>
+
+                            <div style="margin-top:14px;">
+                                <div>IP Address: <strong>@Model.CustomerAckIp</strong></div>
+                                <div>Location: <strong>@(string.IsNullOrWhiteSpace(Model.CustomerAckLocation) ? "N/A" : Model.CustomerAckLocation)</strong></div>
+                                <div>Acknowledge Date: <strong>@Model.CustomerAckDate</strong></div>
+                            </div>
+
+                            @if (kind == "booking")
+                            {
+                                <p style="margin:16px 0 6px; color:#444444;">Your e-Ticket will be emailed within 4 hours to your email address, once your credit card verification has been completed.</p>
+                                <p style="margin:0; color:#444444;"><strong>Note:</strong> This is not your e-Ticket and is not valid for travel.</p>
+                            }
+                        </td>
+                    </tr>
+
+                    <!-- Itinerary Details -->
+                    <tr>
+                        <td style="background-color:#00153a; color:#ffffff; font-size:15px; font-weight:bold; padding:7px 12px;">Itinerary Details</td>
+                    </tr>
+                    <tr>
+                        <td class="flight-info" style="background-color:#ffffff; padding:14px 16px;">
+                            @if (!string.IsNullOrWhiteSpace(Model.FlightInfo))
+                            {
+                                @Html.Raw(FixImg(Model.FlightInfo))
+                            }
+                            else
+                            {
+                                <p style="color:#666666; font-style:italic; margin:0;">Flight details will be shared shortly.</p>
+                            }
+                        </td>
+                    </tr>
+
+                    <!-- Customer Support -->
+                    <tr>
+                        <td style="background-color:#00153a; color:#ffffff; font-size:15px; font-weight:bold; padding:7px 12px;">Customer Support</td>
+                    </tr>
+                    <tr>
+                        <td style="background-color:#ffffff; padding:16px; font-size:12px; line-height:20px; color:#444444;">
+                            <div>Booking Number: <strong>@Model.ReferenceNo</strong></div>
+                            <div>
+                                If you have questions about your reservation, please contact us at
+                                <a href="mailto:@supportEmail" style="color:#1a56db;">@supportEmail</a>
+                                and we will respond within 24 hours.
+                            </div>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td align="center" style="background-color:#00153a; color:#ffffff; font-size:14px; font-weight:bold; padding:13px;">@companyName</td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+
+</body>
+</html>

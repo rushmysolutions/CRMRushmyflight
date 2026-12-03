@@ -844,7 +844,52 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
         TempData["EmailSuccess"] = $"Email sent to {string.Join(", ", recipients)} from {supplier.FromEmail}.";
         return RedirectToAction(nameof(Email), new { id });
     }
+    private async Task SendAckEmailAsync(BookingDetail booking, ICompositeViewEngine viewEngine, IConfiguration config)
+    {
+        if (!int.TryParse(booking.McoSupplier, out var supplierId)) return;
 
+        var supplier = await DataService.GetMcoSupplierForMailAsync(supplierId);
+        if (supplier is null ||
+            string.IsNullOrWhiteSpace(supplier.FromEmail) ||
+            string.IsNullOrWhiteSpace(supplier.FromSmtpPass)) return;
+
+        var recipients = (booking.Email ?? string.Empty)
+            .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(e => MailboxAddress.TryParse(e, out _))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (recipients.Count == 0) return;
+
+        ViewData["IsEmail"] = true;
+
+        var html = await RenderViewToStringAsync(viewEngine, "AckConfirmEmail", booking);
+        html = PreMailer.Net.PreMailer.MoveCssInline(html, removeStyleElements: false).Html;
+
+        var companyName = string.IsNullOrWhiteSpace(supplier.Name) ? "RushMyFlight" : supplier.Name.Trim();
+
+        var message = new MimeMessage();
+        message.From.Add(new MailboxAddress(companyName, supplier.FromEmail.Trim()));
+        //foreach (var to in recipients) message.To.Add(MailboxAddress.Parse(to));
+
+        // Optional: company ko bhi copy (supplier.Email ya apna internal id)
+        if (!string.IsNullOrWhiteSpace(supplier.Email) && MailboxAddress.TryParse(supplier.Email, out var copy))
+        {
+            message.ReplyTo.Add(copy);
+            message.Bcc.Add(copy);
+        }
+
+        message.Subject = $"{companyName} - Authorization Received {booking.ReferenceNo}";
+        message.Body = new BodyBuilder { HtmlBody = html }.ToMessageBody();
+
+        var host = config["Smtp:Host"] ?? "smtp.gmail.com";
+        var port = int.TryParse(config["Smtp:Port"], out var p) ? p : 587;
+
+        using var smtp = new MailKit.Net.Smtp.SmtpClient();
+        await smtp.ConnectAsync(host, port, SecureSocketOptions.Auto);
+        await smtp.AuthenticateAsync(supplier.FromEmail.Trim(), supplier.FromSmtpPass.Replace(" ", ""));
+        await smtp.SendAsync(message);
+        await smtp.DisconnectAsync(true);
+    }
     private async Task<string> RenderViewToStringAsync(ICompositeViewEngine viewEngine, string viewName, object model)
     {
         var result = viewEngine.FindView(ControllerContext, viewName, isMainPage: true);
@@ -923,18 +968,68 @@ public class BookingsController(ICrmDataService dataService, IBookingFileService
         ViewData["AckToken"] = t;
         return View("Acknowledge", booking);
     }
+    [HttpGet]
+    public async Task<IActionResult> AckEmailPreview(int id, string kind = "booking")
+    {
+        var booking = await DataService.GetBookingByIdAsync(id);
+        if (booking is null) return NotFound();
 
+        ViewData["IsEmail"] = false;   // preview mode
+        ViewData["EmailKind"] = kind;
+
+        return View("AckConfirmEmail", booking);
+    }
+
+    //[AllowAnonymous]
+    //[HttpPost]
+    //[ValidateAntiForgeryToken]
+    //[ActionName("Acknowledge")]
+    //public async Task<IActionResult> AcknowledgeConfirm(int id, string? t)
+    //{
+    //    if (!IsValidAckToken(id, t)) return NotFound();
+
+    //    var ip = ClientIp();
+    //    var location = await LookupLocationAsync(ip);
+    //    if (!await DataService.AcknowledgeBookingAsync(id, ip, location)) return NotFound();
+
+    //    return RedirectToAction(nameof(Acknowledge), new { id, t });
+    //}
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     [ActionName("Acknowledge")]
-    public async Task<IActionResult> AcknowledgeConfirm(int id, string? t)
+    public async Task<IActionResult> AcknowledgeConfirm(
+    int id, string? t,
+    [FromServices] ICompositeViewEngine viewEngine,
+    [FromServices] IConfiguration config,
+    [FromServices] ILogger<BookingsController> logger)   
     {
         if (!IsValidAckToken(id, t)) return NotFound();
+
+       
+        var before = await DataService.GetBookingByIdAsync(id);
+        if (before is null) return NotFound();
+        var alreadyAcked = before.CustomerAckStatus == 1;
 
         var ip = ClientIp();
         var location = await LookupLocationAsync(ip);
         if (!await DataService.AcknowledgeBookingAsync(id, ip, location)) return NotFound();
+
+        if (!alreadyAcked)
+        {
+            try
+            {
+               
+                var booking = await DataService.GetBookingByIdAsync(id);
+                if (booking is not null)
+                    await SendAckEmailAsync(booking, viewEngine, config);
+            }
+            catch (Exception ex)
+            {
+                
+                logger.LogError(ex, "Ack email failed for booking {BookId}", id);
+            }
+        }
 
         return RedirectToAction(nameof(Acknowledge), new { id, t });
     }
