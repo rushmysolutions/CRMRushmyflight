@@ -21,7 +21,10 @@ public class AttendanceDbContext(DbContextOptions<AttendanceDbContext> options) 
     public DbSet<EmployeeSchedule> EmployeeSchedules => Set<EmployeeSchedule>();
     public DbSet<RosterEntry> RosterEntries => Set<RosterEntry>();
     public DbSet<PushSubscriptionRecord> PushSubscriptions => Set<PushSubscriptionRecord>();
-
+    public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<LeavePolicy> LeavePolicies => Set<LeavePolicy>();
+    public DbSet<LeaveRequestDetail> LeaveRequestDetails => Set<LeaveRequestDetail>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Team>(e =>
@@ -225,5 +228,11 @@ public class AttendanceDbContext(DbContextOptions<AttendanceDbContext> options) 
                 .HasForeignKey(x => x.EmployeeId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+        modelBuilder.Entity<PushSubscriptionRecord>(e =>
+        {
+            
+        });
+
+        modelBuilder.ApplyLeaveMapping();
     }
 }

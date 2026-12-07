@@ -200,7 +200,7 @@ public sealed class PassengerFormModel
 
     public string? FormattedDob =>
         DobDay is > 0 && DobMonth is > 0 && DobYear is > 0
-            ? $"{DobMonth}/{DobDay}/{DobYear}"
+            ? $"{DobDay.Value:D2}/{DobMonth.Value:D2}/{DobYear.Value}"
             : null;
 
     

@@ -135,20 +135,32 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         var ownOnly = scope?.OwnOnly == true;
         var bookingNo = filter.BookingNo?.Trim();
 
+        var hasSearch =
+            !string.IsNullOrWhiteSpace(filter.BookingNo) ||
+            !string.IsNullOrWhiteSpace(filter.Phone) ||
+            !string.IsNullOrWhiteSpace(filter.Email) ||
+            !string.IsNullOrWhiteSpace(filter.Name) ||
+            !string.IsNullOrWhiteSpace(filter.AirlineConfirmation) ||
+            !string.IsNullOrWhiteSpace(filter.LastFourCc);
+
+        if (ownOnly && !hasSearch)
+        {
+            var uid = string.IsNullOrWhiteSpace(scope!.UserId) ? "-1" : scope.UserId!;
+            query = query.Where(b => b.CreatedBy == uid);
+        }
+
         if (!string.IsNullOrEmpty(bookingNo))
         {
-            // Agents: exact booking number only (can open someone else's booking this way)
-            // Admins: partial search as before
             query = ownOnly
                 ? query.Where(b => b.ReferenceNo == bookingNo)
                 : query.Where(b => b.ReferenceNo != null && b.ReferenceNo.Contains(bookingNo));
         }
-        else if (ownOnly)
-        {
-            query = query.Where(b => b.IsHide == 0);
-            var uid = string.IsNullOrWhiteSpace(scope!.UserId) ? "-1" : scope.UserId!;
-            query = query.Where(b => b.CreatedBy == uid);
-        }
+        //else if (ownOnly)
+        //{
+        //    query = query.Where(b => b.IsHide == 0);
+        //    var uid = string.IsNullOrWhiteSpace(scope!.UserId) ? "-1" : scope.UserId!;
+        //    query = query.Where(b => b.CreatedBy == uid);
+        //}
 
 
         if (!string.IsNullOrWhiteSpace(filter.Phone))
@@ -165,17 +177,33 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             query = query.Where(b => b.Email != null && b.Email.Contains(term));
         }
 
+        //if (!string.IsNullOrWhiteSpace(filter.Name))
+        //{
+        //    var term = filter.Name.Trim();
+        //    query = query.Where(b => b.CardHolderName != null && b.CardHolderName.Contains(term));
+        //}
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
             var term = filter.Name.Trim();
-            query = query.Where(b => b.CardHolderName != null && b.CardHolderName.Contains(term));
-        }
 
-        if (!string.IsNullOrWhiteSpace(filter.BookingNo))
-        {
-            var term = filter.BookingNo.Trim();
-            query = query.Where(b => b.ReferenceNo != null && b.ReferenceNo.Contains(term));
+            query = query.Where(b =>
+                (b.CardHolderName != null && b.CardHolderName.Contains(term))
+                ||
+                db.Passengers.Any(p =>
+                    p.BookingId == b.BookId &&
+                    (
+                        p.FirstName!.Contains(term) ||
+                        p.MiddleName!.Contains(term) ||
+                        p.LastName!.Contains(term)
+                    )
+                )
+            );
         }
+        //if (!string.IsNullOrWhiteSpace(filter.BookingNo))
+        //{
+        //    var term = filter.BookingNo.Trim();
+        //    query = query.Where(b => b.ReferenceNo != null && b.ReferenceNo.Contains(term));
+        //}
 
         if (!string.IsNullOrWhiteSpace(filter.AirlineConfirmation))
         {
@@ -444,20 +472,18 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             TotalAmount = booking.TotalAmount,
             Currency = FormatHelper.CurrencyCode(booking.Currency),
             CreatedDate = booking.CreatedDate,
-            Creditvaliddate =  booking.Creditvaliddate,
             TravelDate = booking.TravelDate,
             ReturnDate = booking.ReturnDate,
             AssignedUserId = booking.AssignedUser,
             AssignedUserName = assignedUserName,
             CreatedById = booking.CreatedBy,
             CreatedByName = createdByName,
-            FlightInfo = booking.FlightInfo,
+            FlightInfo = NormalizeStoredFlightInfo(booking.FlightInfo),
             FlightPnr = booking.FlightPnr,
             Supplier = booking.Supplier,
             TicketCost = booking.TicketCost,
             McoAmount = booking.McoAmount,
             NetMco = booking.NetMco,
-            Creditvalue = booking.Creditvalue,
             PaymentMethod = booking.PaymentMethod,
             PaymentMode = booking.PaymentMode,
             City = booking.City,
@@ -610,7 +636,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             return false;
         }
 
-        var createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        var createdDate = CrmTime.FormatBookingDate();
         var bookingIdKey = bookId.ToString();
 
         await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -832,7 +858,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             ? await GenerateNextReferenceNoAsync()
             : model.ReferenceNo.Trim();
 
-        var createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        var createdDate = CrmTime.FormatBookingDate();
         var cardDigits = model.CardNumber?.Replace("-", "").Replace(" ", "");
         var lastFour = cardDigits?.Length >= 4 ? cardDigits[^4..] : null;
 
@@ -841,15 +867,12 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         var totalAmount = (double)total;
         var netMco = (double)net;
 
-        var hasCredit = !string.IsNullOrWhiteSpace(model.CreditValue);
-
-
         var booking = new BookFlightDetail
         {
             ReferenceNo = referenceNo,
             BookingType = model.BookingType ?? "1",
             //FlightPnr = model.FlightPnr,
-            FlightInfo = model.FlightPnr,
+            FlightInfo = NormalizeStoredFlightInfo(model.FlightPnr),
             CustomerName = model.CardHolderName,
             Email = model.Email,
             Phone = model.BillingPhone,
@@ -888,10 +911,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             TravelPhoneNumber = model.Tfn,
             ClassType = model.ClassType,
             QualityStatus = "0",
-            IsHide = 0,
-            Creditvalue = model.CreditValue,
-            Creditvaliddate = hasCredit ? DateTime.Now.ToString("yyyy-MM-dd") : null
-
+            IsHide = 0
         };
 
         db.Bookings.Add(booking);
@@ -990,7 +1010,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             ReferenceNo = booking.ReferenceNo,
             BookingLang = booking.BookingLang,
             CustomEmailSubject = booking.CustomEmailSubject,
-            FlightPnr = booking.FlightInfo,
+            FlightPnr = NormalizeStoredFlightInfo(booking.FlightInfo),
             TravelDate = NormalizeDateForInput(booking.TravelDate),
             ReturnDate = NormalizeDateForInput(booking.ReturnDate),
             Tfn = booking.TravelPhoneNumber,
@@ -1101,7 +1121,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
 
         booking.BookingType = model.BookingType ?? booking.BookingType;
         //booking.FlightPnr = model.FlightPnr;
-        booking.FlightInfo = model.FlightPnr;
+        booking.FlightInfo = NormalizeStoredFlightInfo(model.FlightPnr);
         booking.CustomerName = model.CardHolderName;
         //booking.Email = model.Email;
         //booking.Phone = model.BillingPhone;
@@ -1188,100 +1208,26 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         booking.ReturnDate = model.ReturnDate;
         booking.TravelPhoneNumber = model.Tfn;
         booking.ClassType = model.ClassType;
-        booking.AssignedUser = userId;
-
-        //var existingPassengers = await db.Passengers
-        //    .Where(p => p.BookingId == booking.BookId)
-        //    .ToListAsync();
-
-        //var submittedIds = passengers
-        //    .Where(p => p.PassId > 0)
-        //    .Select(p => p.PassId)
-        //    .ToHashSet();
-
-        //db.Passengers.RemoveRange(existingPassengers.Where(p => !submittedIds.Contains(p.PassId)));
-
-        //foreach (var passenger in passengers)
-        //{
-        //    if (passenger.PassId > 0)
-        //    {
-        //        var existing = existingPassengers.FirstOrDefault(p => p.PassId == passenger.PassId);
-        //        if (existing is null)
-        //        {
-        //            continue;
-        //        }
-
-        //        existing.FirstName = passenger.FirstName;
-        //        existing.MiddleName = passenger.MiddleName;
-        //        existing.LastName = passenger.LastName;
-        //        existing.Gender = passenger.Gender;
-        //        existing.Dob = passenger.FormattedDob;
-        //        existing.TicketNo = passenger.TicketNo;
-        //    }
-        //    else
-        //    {
-        //        db.Passengers.Add(new PassengerList
-        //        {
-        //            BookingId = booking.BookId,
-        //            FirstName = passenger.FirstName,
-        //            MiddleName = passenger.MiddleName,
-        //            LastName = passenger.LastName,
-        //            Gender = passenger.Gender,
-        //            Dob = passenger.FormattedDob,
-        //            TicketNo = passenger.TicketNo
-        //        });
-        //    }
-        //}
-
-        //await db.SaveChangesAsync();
-
-         passengers = model.Passengers
-    .Where(p => !string.IsNullOrWhiteSpace(p.FirstName) ||
-                !string.IsNullOrWhiteSpace(p.LastName))
-    .ToList();
-
-        if (passengers.Count == 0)
-        {
-            return false;
-        }
-
-        const string PaxSeparator = "~!";
-
-        string Join(Func<PassengerFormModel, string?> selector) =>
-            string.Join(
-                PaxSeparator,
-                passengers.Select(p => (selector(p) ?? string.Empty).Trim())
-            );
-
         var existingPassengers = await db.Passengers
             .Where(p => p.BookingId == booking.BookId)
-            .OrderBy(p => p.PassId)
             .ToListAsync();
 
-        var passengerRow = existingPassengers.FirstOrDefault();
+        // same "~!" join as create (legacy passenger row)
+        const string PaxSeparator = "~!";
+        string Join(Func<PassengerFormModel, string?> selector) =>
+            string.Join(PaxSeparator, passengers.Select(p => (selector(p) ?? string.Empty).Trim()));
 
-        // Keep only one passenger row per booking.
-        if (existingPassengers.Count > 1)
+        db.Passengers.RemoveRange(existingPassengers);
+        db.Passengers.Add(new PassengerList
         {
-            db.Passengers.RemoveRange(existingPassengers.Skip(1));
-        }
-
-        if (passengerRow == null)
-        {
-            passengerRow = new PassengerList
-            {
-                BookingId = booking.BookId
-            };
-
-            db.Passengers.Add(passengerRow);
-        }
-
-        passengerRow.FirstName = Join(p => p.FirstName);
-        passengerRow.MiddleName = Join(p => p.MiddleName);
-        passengerRow.LastName = Join(p => p.LastName);
-        passengerRow.Gender = Join(p => p.Gender);
-        passengerRow.Dob = Join(p => p.FormattedDob);
-        passengerRow.TicketNo = Join(p => p.TicketNo);
+            BookingId = booking.BookId,
+            FirstName = Join(p => p.FirstName),
+            MiddleName = Join(p => p.MiddleName),
+            LastName = Join(p => p.LastName),
+            Gender = Join(p => p.Gender),
+            Dob = Join(p => p.FormattedDob),
+            TicketNo = Join(p => p.TicketNo)
+        });
 
         await db.SaveChangesAsync();
 
@@ -1319,27 +1265,30 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         return cardNumber;
     }
 
+    private static readonly string[] DobFormats =
+        ["d/M/yyyy", "dd/MM/yyyy", "yyyy-MM-dd", "M/d/yyyy", "MM/dd/yyyy", "d-M-yyyy", "dd-MM-yyyy"];
+
     private static void ParseDob(string? dob, out int? day, out int? month, out int? year)
     {
         day = null;
         month = null;
         year = null;
+        if (string.IsNullOrWhiteSpace(dob)) return;
 
-        if (string.IsNullOrWhiteSpace(dob))
+        if (DateTime.TryParseExact(dob.Trim(), DobFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d))
         {
-            return;
+            day = d.Day;
+            month = d.Month;
+            year = d.Year;
         }
+    }
 
-        var parts = dob.Split('/');
-        if (parts.Length == 3 &&
-            int.TryParse(parts[0], out var m) &&
-            int.TryParse(parts[1], out var d) &&
-            int.TryParse(parts[2], out var y))
-        {
-            month = m;
-            day = d;
-            year = y;
-        }
+    private static string? NormalizeStoredFlightInfo(string? html)
+    {
+        if (string.IsNullOrEmpty(html)) return html;
+        return html
+            .Replace("../../uploads/", "/uploads/", StringComparison.OrdinalIgnoreCase)
+            .Replace("../uploads/", "/uploads/", StringComparison.OrdinalIgnoreCase);
     }
     public async Task<IReadOnlyList<AgentPerformanceViewModel>> GetAgentPerformanceAsync(
     DateTime? fromDate,
@@ -1347,26 +1296,19 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
     {
         var usersQuery = db.Users.AsNoTracking().Where(u => u.Status == "1");
         var bookings = db.Bookings.AsNoTracking()
-            .Where(b => !string.IsNullOrEmpty(b.AssignedUser));
+            .Where(b => b.IsHide == 0
+                     && !string.IsNullOrEmpty(b.CreatedBy)
+                     && b.McoStatus == McoStatus.Confirmed
+                     && b.TicketStatus == "1");
 
         if (onlyUserId.HasValue)
         {
             var key = onlyUserId.Value.ToString();
             usersQuery = usersQuery.Where(u => u.UserId == onlyUserId.Value);
-            bookings = bookings.Where(b => b.AssignedUser == key);
+            bookings = bookings.Where(b => b.CreatedBy == key);
         }
 
         var users = await usersQuery.OrderBy(u => u.Username).ToListAsync();
-
-
-
-        //var users = await db.Users.AsNoTracking()
-        //    .Where(u => u.Status == "1")
-        //    .OrderBy(u => u.Username)
-        //    .ToListAsync();
-
-        //var bookings = db.Bookings.AsNoTracking()
-        //    .Where(b => !string.IsNullOrEmpty(b.AssignedUser));
 
         // Date Filter
         if (fromDate.HasValue)
@@ -1384,30 +1326,33 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         }
 
         var bookingSummary = await bookings
-            .GroupBy(b => b.AssignedUser!)
+            .GroupBy(b => b.CreatedBy!)
             .Select(g => new
             {
-                AssignedUser = g.Key,
+                CreatedBy = g.Key,
                 BookingCount = g.Count(),
                 GrossMco = g.Sum(x => x.McoAmount),
                 NetMco = g.Sum(x => x.NetMco)
             })
             .ToListAsync();
 
-        var lookup = bookingSummary.ToDictionary(x => x.AssignedUser);
+        var lookup = bookingSummary.ToDictionary(x => x.CreatedBy);
 
         return users
             .Select(u =>
             {
                 lookup.TryGetValue(u.UserId.ToString(), out var summary);
+                var gross = summary == null ? 0m : Convert.ToDecimal(summary.GrossMco);
+                var net = summary == null ? 0m : Convert.ToDecimal(summary.NetMco);
 
                 return new AgentPerformanceViewModel
                 {
                     UserId = u.UserId,
                     AgentName = u.Username,
                     Bookings = summary?.BookingCount ?? 0,
-                    GrossMco = summary == null ? 0 : Convert.ToDecimal(summary.GrossMco),
-                    NetMco = summary == null ? 0 : Convert.ToDecimal(summary.NetMco)
+                    GrossMco = gross,
+                    NetMco = net,
+                    TotalCharged = gross
                 };
             })
             .OrderByDescending(x => x.Bookings)
@@ -1726,7 +1671,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         booking.CustomerAckStatus = 1;
         booking.CustomerAckIp = ip;
         booking.CustomerAckLocation = location;
-        booking.CustomerAckDate = DateTime.Now.ToString("dd-MM-yyyy HH:mm:ss");   // same format as the old CRM
+        booking.CustomerAckDate = CrmTime.FormatAckDate();
 
         await db.SaveChangesAsync();
         cache.Remove(DashboardStatsCacheKey);
@@ -1825,9 +1770,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
 
     public async Task<IReadOnlyList<LatestCommentItem>> GetLatestCommentsAsync(int hours, int? onlyUserId = null)
     {
-        // New comments are saved with DateTime.Now (server clock); old PHP ones used US Eastern.
-        // Take the earlier of the two clocks so nothing from the last 48h is missed.
-        var cutoff = Min(DateTime.Now, EasternNow()).AddHours(-hours).ToString("yyyy-MM-dd HH:mm:ss");
+        var cutoff = CrmTime.Now().AddHours(-hours).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
         var rows = await db.Database.SqlQuery<LatestCommentRow>($"""
         SELECT cid         AS Cid,
@@ -1906,22 +1849,6 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             .Select(b => new { b.CreatedBy })
             .FirstOrDefaultAsync();
         return (row is not null, row?.CreatedBy);
-    }
-
-    private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
-
-    private static DateTime EasternNow()
-    {
-        try
-        {
-            var tz = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
-            return TimeZoneInfo.ConvertTime(DateTime.UtcNow, tz);
-        }
-        catch (TimeZoneNotFoundException)
-        {
-            var tz = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
-            return TimeZoneInfo.ConvertTime(DateTime.UtcNow, tz);
-        }
     }
 
     public async Task<(string? Ticket, string? Mco)?> GetBookingStatusesAsync(int? bookId)
@@ -2290,7 +2217,7 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
                     CustomEmailSubject = original.CustomEmailSubject,
                     BookingLang = original.BookingLang,
 
-                    CreatedDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                    CreatedDate = CrmTime.FormatBookingDate(),
                     CreatedBy = userId,
                     AssignedUser = userId,
 
@@ -2513,45 +2440,46 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
 
         var rows = raw.Select(r => new
         {
-            Status = ((object?)r.McoStatus)?.ToString() ?? string.Empty,
-            TicketStatus = ((object?)r.TicketStatus)?.ToString() ?? string.Empty,
+            Status = (((object?)r.McoStatus)?.ToString() ?? string.Empty).Trim(),
+            TicketStatus = (((object?)r.TicketStatus)?.ToString() ?? string.Empty).Trim(),
             Gross = Convert.ToDecimal((object?)r.McoAmount ?? 0m, CultureInfo.InvariantCulture),
             CreatedBy = int.TryParse(r.CreatedBy, out var id) ? id : 0
         }).ToList();
 
-       
-
         const string ConfirmedCode = "1";
+        const string CancelledTicket = "3";
+        bool IsCancelled(string ticket) => ticket == CancelledTicket;
         bool IsFullyConfirmed(string mco, string ticket) =>
             mco == ConfirmedCode && ticket == ConfirmedCode;
+        bool IsPending(string mco, string ticket) =>
+            !IsCancelled(ticket) && mco == McoStatus.Pending;
 
         decimal Net(decimal gross) => Math.Round(gross * NetMcoKeepRate, 2);
-        int CountStatus(string code) => rows.Count(r => r.Status == code);
+        int CountStatus(string code) => rows.Count(r => !IsCancelled(r.TicketStatus) && r.Status == code);
 
-        var pending = rows.Where(r => r.Status == McoStatus.Pending).ToList();
-        var grossAll = rows.Sum(r => r.Gross);
+        var confirmedRows = rows.Where(r => IsFullyConfirmed(r.Status, r.TicketStatus)).ToList();
+        var pending = rows.Where(r => IsPending(r.Status, r.TicketStatus)).ToList();
+        var confirmedGross = confirmedRows.Sum(r => r.Gross);
         var pendingGross = pending.Sum(r => r.Gross);
 
         var tiles = new DashboardTiles
         {
-            Confirmed = rows.Count(r => IsFullyConfirmed(r.Status, r.TicketStatus)),
+            Confirmed = confirmedRows.Count,
             Refunded = CountStatus(McoStatus.RefundedMco),
             Chargeback = CountStatus(McoStatus.Chargeback),
             Pending = pending.Count,
-            Total = rows.Count,
-            TotalGrossMco = grossAll,
-            TotalNetMco = Net(grossAll),
+            Total = rows.Count(r => !IsCancelled(r.TicketStatus)),
+            TotalGrossMco = confirmedGross,
+            TotalNetMco = Net(confirmedGross),
             PendingGrossMco = pendingGross,
             PendingNetMco = Net(pendingGross)
         };
 
         var agents = await GetAllAgentsAsync();
         var visibleAgents = ownOnly
-        ? agents.Where(a => a.Id.ToString() == uid).ToList()   // 👈 sirf khud
+        ? agents.Where(a => a.Id.ToString() == uid).ToList()
         : agents.ToList();
 
-
-        
         var agentRows = visibleAgents.Select(a =>
         {
             var mineAll = rows.Where(r => r.CreatedBy == a.Id).ToList();
@@ -2567,9 +2495,10 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
                 AgentId = a.Id,
                 Name = a.Name,
                 Bookings = mineConfirmed.Count,
-                Chargebacks = mineConfirmed.Count(r => r.Status == McoStatus.Chargeback),
+                Chargebacks = mineAll.Count(r => r.Status == McoStatus.Chargeback),
                 GrossMco = gross,
-                NetMco = Net(gross)
+                NetMco = Net(gross),
+                TotalCharged = gross
             };
         }).ToList();
 
@@ -2587,11 +2516,13 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             StatusLabels = McoStatus.All.Select(s => s.Label).ToList(),
             StatusCounts = McoStatus.All.Select(s =>
                 s.Code == McoStatus.Confirmed
-                    ? rows.Count(r => IsFullyConfirmed(r.Status, r.TicketStatus))
-                    : CountStatus(s.Code)).ToList(),
+                    ? confirmedRows.Count
+                    : s.Code == McoStatus.Pending
+                        ? pending.Count
+                        : CountStatus(s.Code)).ToList(),
             Agents = agentRows,
             RecentBookings = recent.Items,
-            AllnotificationMessage = notificationinfo.Message
+            AllnotificationMessage = notificationinfo?.Message
 
         };
     }

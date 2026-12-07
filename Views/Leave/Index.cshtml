@@ -1,0 +1,99 @@
+﻿@using RushMyBookings.Crm.Entities.Attendance
+@model RushMyBookings.Crm.ViewModels.Attendance.MyLeavesViewModel
+
+<div class="lv">
+    <div class="lv-head">
+        <div>
+            <h2>My Leaves</h2>
+            <p>Balance and status of your leave requests for @Model.Year</p>
+        </div>
+        <div class="lv-actions">
+            <a class="lv-btn" asp-action="Policy">Leave policy</a>
+            <a class="lv-btn primary" asp-action="Apply">Apply leave</a>
+        </div>
+    </div>
+
+    <partial name="_Flash" />
+
+    <div class="lv-balances">
+        @foreach (var b in Model.Balances)
+        {
+            <div class="lv-bal">
+                <div class="lv-bal-name">@b.Name</div>
+                @if (b.Unlimited)
+                {
+                    <div class="lv-bal-num">@b.Approved<small> days taken</small></div>
+                    <div class="lv-bal-meta">No fixed quota</div>
+                }
+                else
+                {
+                    <div class="lv-bal-num">@b.Remaining<small> of @b.Quota left</small></div>
+                    <div class="lv-bar"><i style="width:@(b.UsedPercent)%"></i></div>
+                    <div class="lv-bal-meta">@b.Approved approved · @b.Pending pending</div>
+                }
+            </div>
+        }
+    </div>
+
+    <form method="get" class="lv-filters">
+        <label for="year">Year</label>
+        <select id="year" name="year" onchange="this.form.submit()" class="lv-btn">
+            @for (var y = DateTime.Today.Year; y >= DateTime.Today.Year - 2; y--)
+            {
+                <option value="@y" selected="@(y == Model.Year)">@y</option>
+            }
+        </select>
+    </form>
+
+    <div class="lv-card">
+        <div class="lv-scroll">
+            <table>
+                <thead>
+                    <tr><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th>Reviewer remarks</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Requests.Any())
+                    {
+                        <tr><td colspan="7" class="lv-empty">No leave requests for @Model.Year. Use "Apply leave" to create one.</td></tr>
+                    }
+                    @foreach (var r in Model.Requests)
+                    {
+                        <tr>
+                            <td>@r.LeaveType?.Name<span class="sub">Applied @r.AppliedOn.ToLocalTime().ToString("dd MMM yyyy")</span></td>
+                            <td>
+                                @r.FromDate.ToString("dd MMM yyyy")@(r.FromDate != r.ToDate ? " – " + r.ToDate.ToString("dd MMM yyyy") : "")
+                                @if (r.IsHalfDay)
+                                {
+                                    <span class="sub">Half day</span>
+                                }
+                            </td>
+                            <td>@r.TotalDays</td>
+                            <td class="lv-reason">@r.Reason</td>
+                            <td>
+                                <span class="lv-badge @r.Status">@r.Status</span>
+                                @if (r.ReviewedBy is not null)
+                                {
+                                    <span class="sub">by @r.ReviewedBy.FullName, @r.ReviewedOn?.ToLocalTime().ToString("dd MMM")</span>
+                                }
+                            </td>
+                            <td class="lv-reason">@(r.ReviewerRemarks ?? "—")</td>
+                            <td>
+                                @if (r.Status == RushMyBookings.Crm.Entities.Attendance.LeaveStatus.Pending)
+                                {
+                                    <form asp-action="Cancel" method="post" onsubmit="return confirm('Cancel this leave request?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="year" value="@Model.Year" />
+                                        <button class="lv-btn sm bad" type="submit">Cancel</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts { }

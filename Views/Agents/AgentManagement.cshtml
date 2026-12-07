@@ -1,4 +1,8 @@
 ﻿@model IEnumerable<AgentPerformanceViewModel>
+@using System.Globalization
+@{
+    string Money(decimal v) => "$" + v.ToString("N2", CultureInfo.InvariantCulture);
+}
 <style>
     >
         .table-footer {
@@ -141,21 +145,21 @@
 
                                 <td>@item.AgentName</td>
 
-                                <td>@item.GrossMco.ToString("C")</td>
+                                <td>@Money(item.GrossMco)</td>
 
-                                <td>@item.NetMco.ToString("C")</td>
+                                <td>@Money(item.NetMco)</td>
 
                                 <td>@item.Bookings</td>
 
                                 <td>@item.GrossCalls</td>
 
-                                <td>@item.BufferCharged</td>
+                                <td>@Money(item.BufferCharged)</td>
 
-                                <td>@item.NonBuffer</td>
+                                <td>@Money(item.NonBuffer)</td>
 
-                                <td>@item.TotalCharged</td>
+                                <td>@Money(item.TotalCharged)</td>
 
-                                <td>@item.Rpc</td>
+                                <td>@Money(item.Rpc)</td>
 
                                 <td>@item.ConversionRate %</td>
 

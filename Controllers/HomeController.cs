@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RushMyBookings.Crm.Entities.Attendance;
+using RushMyBookings.Crm.Helpers;
 using RushMyBookings.Crm.Models;
 using RushMyBookings.Crm.Services;
 using System.Globalization;
@@ -14,9 +15,6 @@ namespace RushMyBookings.Crm.Controllers;
 [Authorize]
 public class HomeController(ICrmDataService dataService) : Controller
 {
-    private static readonly TimeZoneInfo CrmTimeZone =
-        TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time");
-
     //public async Task<IActionResult> Index(string? fromDate = null, string? toDate = null)
     //{
     //    if (BookingAccessScope.For(User).OwnOnly)
@@ -52,7 +50,7 @@ public class HomeController(ICrmDataService dataService) : Controller
             && DateTime.TryParse(toDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var t))
             return (f, t);
 
-        var nowEst = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, CrmTimeZone);
+        var nowEst = CrmTime.Now();
         var start = nowEst.Date.AddHours(6.5);
         if (nowEst < start) start = start.AddDays(-1);
         return (start, start.AddDays(1));

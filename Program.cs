@@ -63,6 +63,7 @@ builder.Services.AddScoped<IPushNotificationService, PushNotificationService>();
 builder.Services.AddHostedService<DatabaseWarmupHostedService>();
 builder.Services.AddHostedService<AttendanceAutoLockHostedService>();
 builder.Services.AddHostedService<LoginReminderHostedService>();
+builder.Services.AddScoped<ILeaveService, LeaveService>();
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;

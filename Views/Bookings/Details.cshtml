@@ -427,7 +427,7 @@
                             @if (file.IsImage)
                             {
                                 <a class="attachment-thumb" asp-action="DownloadAttachment" asp-route-file="@file.FileName" target="_blank">
-                                    <img src="@($"{uploadsBase}{file.FileName}")"
+                                    <img src="@($"{uploadsBase}{Uri.EscapeDataString(file.FileName)}")"
                                          alt="@file.DisplayName"
                                          onerror="this.closest('.attachment-thumb').classList.add('broken-image')" />
                                 </a>

@@ -8,6 +8,6 @@
         public int Chargebacks { get; init; }
         public decimal GrossMco { get; init; }
         public decimal NetMco { get; init; }
-        public decimal TotalCharged => 0m; 
+        public decimal TotalCharged { get; init; }
     }
 }

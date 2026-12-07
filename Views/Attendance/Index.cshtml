@@ -173,6 +173,32 @@
                 <p class="muted">Not marked</p>
             }
 
+            @if (ViewBag.IsFlexibleTiming is true
+                && mark.HasOptedIn
+                && !mark.HasOptedOut
+                && !mark.MonthLocked)
+            {
+                <div class="opt-toggle-panel" style="margin-top:12px;">
+                    <p class="opt-state opted-in">Forgot to opt out?</p>
+                    <p class="muted">Flexible timing — you can still opt out for this day.</p>
+                    <form asp-action="OptOutFlexibleOpenDay" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="date" value="@mark.AttendanceDate.ToString("yyyy-MM-dd")" />
+                        @if (StaffingAccess.CanAccessStaffing(User))
+                        {
+                            <div class="form-field">
+                                <label for="endOfDaySummaryPast">End-of-day summary (optional)</label>
+                                <input id="endOfDaySummaryPast" name="endOfDaySummary" placeholder="What you completed that day" />
+                            </div>
+                        }
+                        <button type="submit" class="btn primary opt-btn opt-btn-out"
+                                onclick="return confirm('Opt out for @mark.AttendanceDate.ToString("dd MMM yyyy")?');">
+                            Opt-out
+                        </button>
+                    </form>
+                </div>
+            }
+
             <div class="day-summary">
                 <div class="summary-title">
                     <i class="fa-regular fa-calendar-check"></i>
@@ -186,16 +212,9 @@
                     <span><i class="fa-solid fa-right-from-bracket"></i> Opt-out</span>
                     <strong>@(mark.OptOutTime is TimeSpan tout ? AttendanceClock.FormatTime(tout) : "—")</strong>
                 </div>
-                @if (mark.HasOptedIn && !mark.HasOptedOut)
+                @if (mark.HasOptedIn && !mark.HasOptedOut && ViewBag.IsFlexibleTiming is not true)
                 {
-                    @if (ViewBag.IsFlexibleTiming is true)
-                    {
-                        <p class="muted" style="margin-top:12px;">No opt-out — auto opted out after 4:00 AM (flexible timing).</p>
-                    }
-                    else
-                    {
-                        <p class="muted" style="margin-top:12px;">No opt-out — counts as Half Day after the day ends.</p>
-                    }
+                    <p class="muted" style="margin-top:12px;">No opt-out — counts as Half Day after the day ends.</p>
                 }
             </div>
         }
@@ -214,7 +233,7 @@
                     <p>Status: <span class="badge @StatusBadgeClass(mark.Status)">@StatusLabel(mark.Status)</span></p>
                     @if (ViewBag.IsFlexibleTiming is true)
                     {
-                        <p class="muted">Click Opt-out when you finish. If you forget, you are auto opted out after 4:00 AM.</p>
+                        <p class="muted">Click Opt-out when you finish. If you forget, use Opt-out on that day from the calendar.</p>
                     }
                     else
                     {
