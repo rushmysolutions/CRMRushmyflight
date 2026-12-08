@@ -26,7 +26,10 @@
     <input type="hidden" asp-for="HasSmtpPass" />
 
     <section class="form-section">
-        <header class="form-section-header">Supplier Details</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-building-circle-check"></i></span>
+            <span>Supplier Details</span>
+        </header>
         <div class="form-grid">
             <div class="form-field">
                 <label asp-for="Name">Company Name (Supplier) <span class="text-danger">*</span></label>
@@ -55,7 +58,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Email Settings</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-envelope-open-text"></i></span>
+            <span>Email Settings</span>
+        </header>
         <div class="form-grid">
             <div class="form-field span-2">
                 <label asp-for="Email">Email Address <span class="text-danger">*</span></label>
@@ -70,10 +76,10 @@
             </div>
             <div class="form-field">
                 <label asp-for="SmtpPass">From Email Password (SMTP Pass) <span class="text-danger">*</span></label>
-                <div class="input-group">
+                <div class="input-group flex-between-center gap-5">
                     <input asp-for="SmtpPass" type="password" value="@Model.SmtpPass"
                            class="form-control" maxlength="50" autocomplete="new-password" />
-                    <button type="button" class="btn btn-outline-secondary" id="togglePass" title="Show / Hide">👁</button>
+                    <button type="button" class="btn btn-outline-secondary" id="togglePass" title="Show / Hide"><i class="fa-solid fa-eye"></i></button>
                 </div>
                 <small class="field-hint">Click 👁 to view the saved password</small>
                 <span asp-validation-for="SmtpPass" class="text-danger small"></span>

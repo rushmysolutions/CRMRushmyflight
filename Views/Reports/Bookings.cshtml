@@ -168,7 +168,10 @@
 
 <!-- Filters -->
 <section class="form-section">
-    <header class="form-section-header">Search By</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-magnifying-glass"></i></span>
+        <span>Search By</span>
+    </header>
 
     <form method="get" asp-action="Bookings" class="rpt-filters">
         <input type="hidden" name="PageSize" value="@f.PageSize" />
@@ -252,7 +255,10 @@
 
 <!-- Results -->
 <section class="form-section" style="margin-top:16px;">
-    <header class="form-section-header">Booking Report</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-chart-column"></i></span>
+        <span>Booking Report</span>
+    </header>
 
     <div class="rpt-toolbar">
         <div class="rpt-count">
@@ -264,7 +270,7 @@
         </div>
     </div>
 
-    <div style="padding:14px 16px 0;">
+    <div style="padding:14px 0 0;">
         <div class="table-wrap table-responsive">
             <table class="table table-bordered table-striped table-hover rpt-table">
                 <thead class="table-dark">

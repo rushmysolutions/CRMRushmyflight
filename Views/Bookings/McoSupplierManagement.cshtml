@@ -23,9 +23,12 @@
 }
 
 <section class="form-section">
-    <header class="form-section-header">MCO Supplier List</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-building"></i></span>
+        <span>MCO Supplier List</span>
+    </header>
 
-    <div class="p-3">
+    <div class="p-3" style="padding-top: 16px;">
         <div class="table-wrap table-responsive">
             <table class="table table-bordered table-striped table-hover align-middle">
                 <thead class="table-dark">
@@ -50,26 +53,28 @@
                                 }
                             </td>
                             <td>
-                                <span class="badge @(s.IsActive ? "bg-success" : "bg-secondary")">
+                                <span class="badge @(s.IsActive ? "badge-success" : "badge-danger")">
                                     @(s.IsActive ? "Active" : "In-Active")
                                 </span>
                             </td>
-                            <td class="d-flex gap-1">
-                                <a asp-action="McoSupplierForm" asp-route-id="@s.Id"
-                                   class="btn btn-sm btn-info text-white" title="Edit">✏️</a>
+                            <td>
+                                <div class="flex-between-center gap-5">
+                                    <a asp-action="McoSupplierForm" asp-route-id="@s.Id"
+                                       class="btn btn-sm btn-info text-white" title="Edit"><i class="fa-solid fa-pen"></i></a>
 
-                                <form asp-action="McoSupplierDelete" asp-route-id="@s.Id" method="post"
-                                      onsubmit="return confirm('Are you sure you want to delete @s.Name?');">
-                                    <button type="submit" class="btn btn-sm btn-danger" title="Delete">🗑️</button>
-                                </form>
+                                    <form asp-action="McoSupplierDelete" asp-route-id="@s.Id" method="post"
+                                          onsubmit="return confirm('Are you sure you want to delete @s.Name?');">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Delete"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
 
-                                <form asp-action="McoSupplierToggle" asp-route-id="@s.Id" method="post"
-                                      onsubmit="return confirm('Mark @s.Name as @(s.IsActive ? "In-Active" : "Active")?');">
-                                    <button type="submit" title="@(s.IsActive ? "Active" : "In-Active")"
-                                            class="btn btn-sm @(s.IsActive ? "btn-success" : "btn-outline-secondary")">
-                                        ⚑
-                                    </button>
-                                </form>
+                                    <form asp-action="McoSupplierToggle" asp-route-id="@s.Id" method="post"
+                                          onsubmit="return confirm('Mark @s.Name as @(s.IsActive ? "In-Active" : "Active")?');">
+                                        <button type="submit" title="@(s.IsActive ? "Active" : "In-Active")"
+                                                class="btn btn-sm @(s.IsActive ? "btn-success" : "btn-outline-secondary")">
+                                            <i class="fa-solid fa-flag"></i>
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -82,6 +87,6 @@
             </table>
         </div>
 
-        <div class="mt-2 text-muted">Showing @Model.Count of @Model.Count.</div>
+        <div class="pagination-common-wrap">Showing @Model.Count of @Model.Count.</div>
     </div>
 </section>
