@@ -16,9 +16,12 @@
 </header>
 
 <section class="form-section" style="margin-top:16px;">
-    <header class="form-section-header">Latest Comments List (Last 48 hours comments)</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-comments"></i></span>
+        <span>Latest Comments List (Last 48 hours comments)</span>
+    </header>
 
-    <div style="padding:15px;">
+    <div style="padding:16px 0 0;">
         <div class="table-wrap table-responsive">
             <table class="table table-bordered table-striped table-hover">
                 <thead class="table-dark">
@@ -55,6 +58,6 @@
                 </tbody>
             </table>
         </div>
-        <div style="margin-top:12px;">Showing @Model.Count of @Model.Count.</div>
+        <div class="pagination-common-wrap">Showing @Model.Count of @Model.Count.</div>
     </div>
 </section>
