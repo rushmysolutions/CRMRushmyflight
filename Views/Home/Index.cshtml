@@ -52,6 +52,7 @@
         .tile h3 {
             margin: 0 0 8px;
             font-size: 22px;
+            line-height: 1.3;
         }
 
         .tile p {
@@ -121,117 +122,134 @@ else
 {
     
 
-<marquee class="marquee-bar" scrollamount="6" onmouseover="this.stop()" onmouseout="this.start()">
-    @Html.Raw(Model.AllnotificationMessage)
-</marquee>
 
-<form method="get" class="filter-bar">
-    <label>From:</label>
-    <input type="datetime-local" name="fromDate"
-           value="@(Model.FromLocal.ToString("yyyy-MM-dd'T'HH:mm"))" />
-    <label>To:</label>
-    <input type="datetime-local" name="toDate"
-           value="@(Model.ToLocal.ToString("yyyy-MM-dd'T'HH:mm"))" />
-    <button type="submit">Apply</button>
-</form>
-
+<div class="wrap-filter-marque">
+        <div class="marque-text">
+            @Html.Raw(Model.AllnotificationMessage)
+        </div>
+    <form method="get" class="filter-bar">
+        <label>From:</label>
+        <input type="datetime-local" name="fromDate"
+               value="@(Model.FromLocal.ToString("yyyy-MM-dd'T'HH:mm"))" />
+        <label>To:</label>
+        <input type="datetime-local" name="toDate"
+               value="@(Model.ToLocal.ToString("yyyy-MM-dd'T'HH:mm"))" />
+        <button type="submit">Apply</button>
+    </form>
+</div>
 <div class="tiles">
     <div class="tile t-blue">
-        <h3>Bookings</h3>
-        <p>Confirmed: @t.Confirmed &nbsp;||&nbsp; Refunded: @t.Refunded</p>
-        <p>Chargeback: @t.Chargeback &nbsp;||&nbsp; Total: @t.Total</p>
+        <div>
+            <h3>Bookings</h3>
+            <p>Confirmed: @t.Confirmed &nbsp;||&nbsp; Refunded: @t.Refunded</p>
+            <p>Chargeback: @t.Chargeback &nbsp;||&nbsp; Total: @t.Total</p>
+        </div>
+        <i class="fa-regular fa-calendar-days"></i>
     </div>
     <div class="tile t-green">
-        <h3>Total MCO</h3>
-        <p>@Money(t.TotalGrossMco)</p>
+        <div>
+            <h3>Total MCO</h3>
+            <p>@Money(t.TotalGrossMco)</p>
+        </div>
+        <i class="fa-solid fa-coins"></i>
     </div>
     <div class="tile t-amber">
-        <h3>Net MCO</h3>
-        <p>@Money(t.TotalNetMco)</p>
+        <div>
+            <h3>Net MCO</h3>
+            <p>@Money(t.TotalNetMco)</p>
+        </div>
+        <i class="fa-solid fa-arrow-trend-up"></i>
     </div>
     <div class="tile t-red">
-        <h3>Pending Bookings</h3>
-        <p>Total: @t.Pending &nbsp;||&nbsp; Gross MCO: @Money(t.PendingGrossMco)</p>
-        <p>Net MCO: @Money(t.PendingNetMco)</p>
+        <div>
+            <h3>Pending Bookings</h3>
+            <p>Total: @t.Pending &nbsp;||&nbsp; Gross MCO: @Money(t.PendingGrossMco)</p>
+            <p>Net MCO: @Money(t.PendingNetMco)</p>
+        </div>
+        <i class="fa-regular fa-clock"></i>
     </div>
 </div>
 
 <div class="charts">
     <div class="card">
-        <h4>Booking Status</h4>
+        <h4><i class="fa-solid fa-chart-pie"></i> Booking Status</h4>
         <canvas id="statusChart"></canvas>
     </div>
     <div class="card">
-        <h4>Agent Gross MCO</h4>
+        <h4><i class="fa-solid fa-chart-simple"></i> Agent Gross MCO</h4>
         <canvas id="agentChart"></canvas>
     </div>
 </div>
 
 <div class="card">
-    <h4>Agent List with Performance</h4>
-    <table>
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Agent</th>
-                <th>Gross MCO</th>
-                <th>Net MCO</th>
-                <th>Bookings / Chargeback</th>
-                <th>Total Charged</th>
-            </tr>
-        </thead>
-        <tbody>
-            @{
-                int i = 0;
-            }
-            @foreach (var a in Model.Agents)
-            {
+    <h4><i class="fa-solid fa-users icon-blue-heading"></i> Agent List with Performance</h4>
+    <div class="table-wrap wrap-common-crm">
+        <table class="table-common-crm">
+            <thead>
                 <tr>
-                    <td>@(++i)</td>
-                    <td>@a.Name</td>
-                    <td>@Money(a.GrossMco)</td>
-                    <td>@Money(a.NetMco)</td>
-                    <td>@a.Bookings / @a.Chargebacks</td>
-                    <td>@Money(a.TotalCharged)</td>
+                    <th>#</th>
+                    <th>Agent</th>
+                    <th>Gross MCO</th>
+                    <th>Net MCO</th>
+                    <th>Bookings / Chargeback</th>
+                    <th>Total Charged</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @{
+                    int i = 0;
+                }
+                @foreach (var a in Model.Agents)
+                {
+                    <tr>
+                        <td>@(++i)</td>
+                        <td>@a.Name</td>
+                        <td>@Money(a.GrossMco)</td>
+                        <td>@Money(a.NetMco)</td>
+                        <td>@a.Bookings / @a.Chargebacks</td>
+                        <td>@Money(a.TotalCharged)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <div class="card">
-    <h4>Recent Bookings</h4>
-    <table>
-        <thead>
-            <tr>
-                <th>Booking No.</th>
-                <th>C-Name</th>
-                <th>Gross MCO</th>
-                <th>Net MCO</th>
-                <th>Acknowledge</th>
-                <th>Date</th>
-                <th>Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            @if (!Model.RecentBookings.Any())
-            {
-                <tr><td colspan="7">Record Not Found.</td></tr>
-            }
-            @foreach (var b in Model.RecentBookings)
-            {
+    <h4><i class="fa-regular fa-clock icon-blue-heading"></i> Recent Bookings</h4>
+    <div class="table-wrap wrap-common-crm">
+        <table class="table-common-crm">
+            <thead>
                 <tr>
-                    <td>@b.ReferenceNo</td>
-                    <td>@b.CustomerName</td>
-                    <td>@b.McoAmount</td>
-                    <td>@b.NetMco</td>
-                    <td>@(b.CustomerAckStatus == 1 ? "Yes" : "No")</td>
-                    <td>@b.CreatedDate</td>
-                    <td>@StatusLabel(b.McoStatus)</td>
+                    <th>Booking No.</th>
+                    <th>C-Name</th>
+                    <th>Gross MCO</th>
+                    <th>Net MCO</th>
+                    <th>Acknowledge</th>
+                    <th>Date</th>
+                    <th>Status</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @if (!Model.RecentBookings.Any())
+                {
+                    <tr><td colspan="7">Record Not Found.</td></tr>
+                }
+                @foreach (var b in Model.RecentBookings)
+                {
+                    <tr>
+                        <td>@b.ReferenceNo</td>
+                        <td>@b.CustomerName</td>
+                        <td>@b.McoAmount</td>
+                        <td>@b.NetMco</td>
+                        <td>@(b.CustomerAckStatus == 1 ? "Yes" : "No")</td>
+                        <td>@b.CreatedDate</td>
+                        <td>@StatusLabel(b.McoStatus)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>

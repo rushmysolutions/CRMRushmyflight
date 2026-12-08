@@ -49,44 +49,77 @@
                 </button>
                 <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Close menu">&times;</button>
             </div>
-            <nav>
+            <nav class="sidebar-menu">
                 @if (isCrm)
                 {
                     var isAdmin = !CrmAccess.IsRestricted(User);
 
-                    <a class="nav-link @(activeNav == "dashboard" ? "active" : "")"
-                       asp-controller="Home" asp-action="Index">Dashboard</a>
+                    <a class="nav-link active @(activeNav == "dashboard" ? "active" : "")"
+                       asp-controller="Home" asp-action="Index">
+                        <i class="fa-solid fa-table-columns"></i>
+                        <span>Dashboard</span>
+                    </a>
                     <a class="nav-link @(activeNav == "bookings" ? "active" : "")"
-                       asp-controller="Bookings" asp-action="Index">Bookings</a>
+                       asp-controller="Bookings" asp-action="Index">
+                        <i class="fa-solid fa-ticket"></i>
+                        <span>Bookings</span>
+                    </a>
                     <a class="nav-link @(activeNav == "bookings-create" ? "active" : "")"
-                       asp-controller="Bookings" asp-action="Create">Create Booking</a>
+                       asp-controller="Bookings" asp-action="Create">
+                        <i class="fa-solid fa-circle-plus"></i>
+                        <span>Create Booking</span>
+                    </a>
 
                     @if (isAdmin)
                     {
                         <a class="nav-link @(activeNav == "agents" ? "active" : "")"
-                           asp-controller="Agents" asp-action="Index">Agents</a>
+                           asp-controller="Agents" asp-action="Index">
+                            <i class="fa-solid fa-user-tie"></i>
+                            <span>Agents</span>
+                        </a>
                     }
 
                     <a class="nav-link @(activeNav == "agent-management" ? "active" : "")"
-                       asp-controller="Agents" asp-action="AgentManagement">Agent Management</a>
+                       asp-controller="Agents" asp-action="AgentManagement">
+                        <i class="fa-solid fa-users-gear"></i>
+                        <span>Agent Management</span>
+                    </a>
 
                     @if (isAdmin)
                     {
                         <a class="nav-link @(activeNav == "TFN" ? "active" : "")"
-                           asp-controller="Bookings" asp-action="TFNManagement">TFN Management</a>
+                           asp-controller="Bookings" asp-action="TFNManagement">
+                            <i class="fa-solid fa-phone"></i>
+                            <span>TFN Management</span>
+                        </a>
                         <a class="nav-link @(activeNav == "mco-supplier" ? "active" : "")"
-                           asp-controller="Bookings" asp-action="McoSupplierManagement">MCO Supplier Management</a>
+                           asp-controller="Bookings" asp-action="McoSupplierManagement">
+                            <i class="fa-solid fa-building"></i>
+                            <span>MCO Supplier Management</span>
+                        </a>
                         <a class="nav-link @(activeNav == "booking-report" ? "active" : "")"
-                           asp-controller="Reports" asp-action="Bookings">Booking Report</a>
+                           asp-controller="Reports" asp-action="Bookings">
+                            <i class="fa-solid fa-chart-column"></i>
+                            <span>Booking Report</span>
+                        </a>
                     }
                     
                     <a class="nav-link @(activeNav == "latest-comments" ? "active" : "")"
-                       asp-controller="Comments" asp-action="Latest">Latest Comments</a>
+                       asp-controller="Comments" asp-action="Latest">
+                        <i class="fa-solid fa-comments"></i>
+                        <span>Latest Comments</span>
+                    </a>
                     
                     <a class="nav-link @(activeNav == "notifications" ? "active" : "")"
-                       asp-controller="Home" asp-action="NotificationManagement">Notification Management</a>
+                       asp-controller="Home" asp-action="NotificationManagement">
+                        <i class="fa-solid fa-bell"></i>
+                        <span>Notification Management</span>
+                    </a>
                     <a class="nav-link @(activeNav == "customer-services" ? "active" : "")"
-                       asp-controller="Customer" asp-action="CustomerManagement">Customer Services</a>
+                       asp-controller="Customer" asp-action="CustomerManagement">
+                        <i class="fa-solid fa-headset"></i>
+                        <span>Customer Services</span>
+                    </a>
                 }
 
                 @if (isInternal)
@@ -95,56 +128,95 @@
                         <summary class="nav-group-title">Attendance</summary>
                         <div class="nav-sub">
                             <a class="nav-link @(activeNav == "attendance-mine" ? "active" : "")"
-                               asp-controller="Attendance" asp-action="Index">My Attendance</a>
+                               asp-controller="Attendance" asp-action="Index">
+                                <i class="fa-solid fa-user-check"></i>
+                                <span>My Attendance</span>
+                           </a>
 
                             @if (AttendanceAccess.CanViewTeam(User))
                             {
                                 <a class="nav-link @(activeNav == "attendance-team" ? "active" : "")"
-                                   asp-controller="AttendanceReports" asp-action="Team">Team Attendance</a>
+                                   asp-controller="AttendanceReports" asp-action="Team">
+                                    <i class="fa-solid fa-users"></i>
+                                    <span>Team Attendance</span>
+                               </a>
                             }
 
                             <a class="nav-link @(activeNav == "attendance-reports" ? "active" : "")"
-                               asp-controller="AttendanceReports" asp-action="Monthly">Monthly Report</a>
+                               asp-controller="AttendanceReports" asp-action="Monthly">
+                                <i class="fa-solid fa-chart-line"></i>
+                                <span>Monthly Report</span>
+                           </a>
                             
                             @if (AttendanceAccess.CanManageEmployees(User))
                             {
                                 <a class="nav-link @(activeNav == "attendance-employees" ? "active" : "")"
-                                   asp-controller="Employees" asp-action="Index">Employees</a>
+                                   asp-controller="Employees" asp-action="Index">
+                                    <i class="fa-solid fa-user-group"></i>
+                                    <span>Employees</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "attendance-teams" ? "active" : "")"
-                                   asp-controller="Employees" asp-action="Teams">Teams</a>
+                                   asp-controller="Employees" asp-action="Teams">
+                                    <i class="fa-solid fa-people-group"></i>
+                                    <span>Teams</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "attendance-departments" ? "active" : "")"
-                                   asp-controller="Employees" asp-action="Departments">Departments</a>
+                                   asp-controller="Employees" asp-action="Departments">
+                                    <i class="fa-solid fa-sitemap"></i>
+                                    <span>Departments</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "attendance-designations" ? "active" : "")"
-                                   asp-controller="Employees" asp-action="Designations">Designations</a>
+                                   asp-controller="Employees" asp-action="Designations">
+                                    <i class="fa-solid fa-id-badge"></i>
+                                    <span>Designations</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "attendance-holidays" ? "active" : "")"
-                                   asp-controller="Employees" asp-action="Holidays">Holidays</a>
+                                   asp-controller="Employees" asp-action="Holidays">
+                                    <i class="fa-solid fa-calendar-days"></i>
+                                    <span>Holidays</span>
+                               </a>
                             }
 
                             @if (AttendanceAccess.CanManageTeamRoster(User))
                             {
                                 <a class="nav-link @(activeNav == "attendance-roster" ? "active" : "")"
-                                   asp-controller="Roster" asp-action="Index">@(AttendanceAccess.CanManageAllRosters(User) ? "Roster / Shifts" : "Roster")</a>
+                                   asp-controller="Roster" asp-action="Index">
+                                    <i class="fa-solid fa-calendar-week"></i>
+                                    <span>@(AttendanceAccess.CanManageAllRosters(User) ? "Roster / Shifts" : "Roster")</span>
+                               </a>
                             }
 
                             @if (AttendanceAccess.CanManageIpAddresses(User))
                             {
                                 <a class="nav-link @(activeNav == "attendance-ip" ? "active" : "")"
-                                   asp-controller="IpAccess" asp-action="Index">Allowed IPs</a>
+                                   asp-controller="IpAccess" asp-action="Index">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <span>Allowed IPs</span>
+                               </a>
                             }
 
                             @if (AttendanceAccess.IsSystemAdministrator(User))
                             {
                                 <a class="nav-link @(activeNav == "attendance-roles" ? "active" : "")"
-                                   asp-controller="RoleManagement" asp-action="Index">Role Management</a>
+                                   asp-controller="RoleManagement" asp-action="Index">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                    <span>Role Management</span>
+                               </a>
                             }
 
                             @if (AttendanceAccess.CanCloseMonth(User))
                             {
                                 <a class="nav-link @(activeNav == "attendance-close" ? "active" : "")"
-                                   asp-controller="AttendanceReports" asp-action="CloseMonth">Close Month</a>
+                                   asp-controller="AttendanceReports" asp-action="CloseMonth">
+                                    <i class="fa-solid fa-lock"></i>
+                                    <span>Close Month</span>
+                               </a>
                             }
                             <a class="nav-link @(activeNav == "attendance-reports" ? "active" : "")"
-                               asp-controller="AttendanceReports" asp-action="Monthly">Leave Management</a>
+                               asp-controller="AttendanceReports" asp-action="Monthly">
+                                <i class="fa-solid fa-calendar-minus"></i>
+                                <span>Leave Management</span>
+                           </a>
                         </div>
                     </details>
 
@@ -157,18 +229,36 @@
                                 @if (StaffingAccess.CanViewOwnerDashboard(User))
                                 {
                                     <a class="nav-link @(activeNav == "staffing-dashboard" ? "active" : "")"
-                                       asp-controller="Staffing" asp-action="Dashboard">Owner Dashboard</a>
+                                       asp-controller="Staffing" asp-action="Dashboard">
+                                        <i class="fa-solid fa-gauge-high"></i>
+                                        <span>Owner Dashboard</span>
+                                   </a>
                                 }
                                 <a class="nav-link @(activeNav == "staffing-companies" ? "active" : "")"
-                                   asp-controller="Staffing" asp-action="Companies">Companies</a>
+                                   asp-controller="Staffing" asp-action="Companies">
+                                    <i class="fa-solid fa-building"></i>
+                                    <span>Companies</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "staffing-activities" ? "active" : "")"
-                                   asp-controller="Staffing" asp-action="Activities">Activities</a>
+                                   asp-controller="Staffing" asp-action="Activities">
+                                    <i class="fa-solid fa-clock-rotate-left"></i>
+                                    <span>Activities</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "staffing-meetings" ? "active" : "")"
-                                   asp-controller="Staffing" asp-action="Meetings">Meetings</a>
+                                   asp-controller="Staffing" asp-action="Meetings">
+                                    <i class="fa-solid fa-calendar-check"></i>
+                                    <span>Meetings</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "staffing-tasks" ? "active" : "")"
-                                   asp-controller="Staffing" asp-action="Tasks">Follow-ups</a>
+                                   asp-controller="Staffing" asp-action="Tasks">
+                                    <i class="fa-solid fa-list-check"></i>
+                                    <span>Follow-ups</span>
+                               </a>
                                 <a class="nav-link @(activeNav == "staffing-reports" ? "active" : "")"
-                                   asp-controller="Staffing" asp-action="Reports">Reports</a>
+                                   asp-controller="Staffing" asp-action="Reports">
+                                    <i class="fa-solid fa-chart-pie"></i>
+                                    <span>Reports</span>
+                               </a>
                             </div>
                         </details>
                     }
@@ -203,8 +293,11 @@
         <main class="content">
             <div id="pwaInstallBanner" class="pwa-banner" hidden>
                 <div class="pwa-banner-copy">
-                    <strong>Install Rush My Bookings</strong>
-                    <span>Add the app to your desktop for faster access.</span>
+                    <i class="fa-solid fa-cloud-arrow-down fa-2x"></i>
+                    <div class="install-app">
+                        <strong>Install Rush My Bookings</strong>
+                        <span>Add the app to your desktop for faster access.</span>
+                    </div>
                 </div>
                 <div class="pwa-banner-actions">
                     <button type="button" class="btn primary" id="pwaInstallBtn">Install</button>

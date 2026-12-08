@@ -130,7 +130,7 @@ body.no-scroll {
 
 /* ---------- Sidebar: deep ink panel with a warm brand glow ---------- */
 .sidebar {
-    background: radial-gradient(420px 280px at 0% 0%, rgba(237, 66, 20, 0.16), transparent 70%), linear-gradient(180deg, #15181f 0%, #0f1218 100%);
+    background: #172948;
     border-right: none;
     padding: 22px 16px 18px;
     display: flex;
@@ -4010,4 +4010,220 @@ a:focus-visible,
     td {
         padding: 6px 10px !important;
     }
+}
+
+/* -- Theme Color/UI Changes -- */
+.sidebar-menu a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    transition: all 0.2s ease;
+    color: #f0f0f0;
+    padding: 8px 12px;
+}
+
+.sidebar-menu a i {
+    width: 18px;
+    font-size: 15px;
+    text-align: center;
+}
+
+.sidebar-menu a:hover,
+.sidebar-menu a.active {
+    color: #1c3f94;
+    background: #eaf0ff;
+}
+
+.sidebar-menu a:hover i,
+.sidebar-menu a.active i {
+    color: #1c3f94;
+}
+.pwa-banner {
+    background: #162746;
+}
+.brand {
+    padding: 0 0 18px;
+    h1 {
+        font-size: 14px;
+    }
+}
+.content {
+    padding: 20px 35px 40px;
+}
+.install-app {
+    display: flex;
+    flex-direction: column;
+    span {font-size: 12px;}
+}
+.pwa-banner-copy {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+}
+.filter-bar {
+    input {
+        border-radius: 6px;
+        padding: 8px 10px;
+    }
+
+    button {
+        background: #2F65D0 !important;
+        padding: 8px 18px 10px 18px !important;
+        transition: all .3s;
+
+        &:hover {
+            background: #162746 !important;
+        }
+    }
+}
+.wrap-filter-marque {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding-bottom: 15px;
+
+    .marque-text {
+        order: 2;
+        color: #135925;
+        border-radius: 20px;
+        padding: 6px 20px 6px 30px;
+        background: #DBEBE8;
+        position: relative;
+
+        font {
+            color: #135925 !important;
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1;
+        }
+
+        &:before {
+            width: 7px;
+            height: 7px;
+            background: #135925;
+            border-radius: 50%;
+            content: '';
+            position: absolute;
+            top: 54%;
+            left: 16px;
+            transform: translateY(-50%);
+        }
+    }
+
+    .filter-bar {
+        order: 1;
+        margin: 0;
+    }
+}
+
+.tiles {
+    .tile {
+        color: initial;
+        background: white;
+        box-shadow: 1px 1px 3px rgba(0, 0, 0, .1);
+        display: flex;
+        gap: 15px;
+        justify-content: space-between;
+
+        p {
+            font-size: 14px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        > i {
+            font-size: 25px;
+            margin-top: 3px;
+        }
+    }
+
+    .t-blue {
+        border-left: 7px solid #17a2b8;
+
+        h3, i {
+            color: #17a2b8;
+        }
+    }
+
+    .t-green {
+        border-left: 7px solid #28a745;
+
+        h3, i {
+            color: #28a745;
+        }
+    }
+
+    .t-amber {
+        border-left: 7px solid #e7770b;
+
+        h3, i {
+            color: #e7770b;
+        }
+    }
+
+    .t-red {
+        border-left: 7px solid #dc3545;
+
+        h3, i {
+            color: #dc3545;
+        }
+    }
+}
+
+.charts {
+    .card i {
+        color: #2F65D0;
+        font-size: 20px;
+        margin-right: 5px;
+    }
+}
+
+.icon-blue-heading {
+    color: #2F65D0;
+    font-size: 20px;
+    margin-right: 5px;
+}
+
+.table-wrap,
+.table-responsive,
+.booking-table-wrap {
+    border: 1px solid #eee;
+}
+
+.table-wrap thead th,
+.table-responsive thead th,
+.booking-table-wrap thead th {
+    background: linear-gradient(180deg, #f7fcff, #eef6fd);
+    background: #254383;
+    color: #274e72;
+    color: white;
+    border-bottom: 1px solid #eee;
+}
+
+.table-wrap table a,
+.table-responsive table a,
+.booking-table-wrap table a {
+    color: #2F65D0;
+
+    &:hover {
+        color: #16429a;
+    }
+}
+
+.form-section-header {
+
+}
+
+table.table tbody tr:nth-child(odd) {
+    background: #f9f9f9;
+
+    &:hover {
+        background: #f0f6ff;
+    }
+}
+tbody tr:hover {
+    background: #f0f6ff;
 }
