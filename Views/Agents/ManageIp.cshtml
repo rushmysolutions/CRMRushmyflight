@@ -27,7 +27,10 @@
 }
 
 <section class="form-section">
-    <header class="form-section-header">@heading</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-shield-halved"></i></span>
+        <span>@heading</span>
+    </header>
     <div class="p-4">
         <form asp-action="@action" method="post"
               onsubmit="@(Model.IsAllUsers ? "return confirm('This will replace the allowed IPs of ALL agents. Continue?');" : "")">

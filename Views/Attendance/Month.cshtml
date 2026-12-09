@@ -162,7 +162,7 @@ else if (Model.IsLocked)
         @foreach (var d in Model.Days)
         {
             <tr class="@(d.IsWeekend ? "row-muted" : "")">
-                <td>@d.Date.ToString("dd MMM yyyy")</td>
+                <td class="cell-date">@d.Date.ToString("dd MMM yyyy")</td>
                 <td>@d.Date.ToString("ddd")</td>
                 <td>
                     @if (!string.IsNullOrEmpty(d.Status))

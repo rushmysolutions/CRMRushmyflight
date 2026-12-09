@@ -182,7 +182,10 @@ else
 </div>
 
 <div class="card">
-    <h4><i class="fa-solid fa-users icon-blue-heading"></i> Agent List with Performance</h4>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-users"></i></span>
+        <span>Agent List with Performance</span>
+    </header>
     <div class="table-wrap wrap-common-crm">
         <table class="table-common-crm">
             <thead>
@@ -216,7 +219,10 @@ else
 </div>
 
 <div class="card">
-    <h4><i class="fa-regular fa-clock icon-blue-heading"></i> Recent Bookings</h4>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-regular fa-clock"></i></span>
+        <span>Recent Bookings</span>
+    </header>
     <div class="table-wrap wrap-common-crm">
         <table class="table-common-crm">
             <thead>
@@ -243,7 +249,7 @@ else
                         <td>@b.McoAmount</td>
                         <td>@b.NetMco</td>
                         <td>@(b.CustomerAckStatus == 1 ? "Yes" : "No")</td>
-                        <td>@b.CreatedDate</td>
+                        <td class="cell-date">@b.CreatedDate</td>
                         <td>@StatusLabel(b.McoStatus)</td>
                     </tr>
                 }
