@@ -23,31 +23,46 @@
     }
 
     /// <summary>Table: dbo.LeaveRequests (status is stored as text: Pending / Approved / ...)</summary>
+    //public class LeaveRequest
+    //{
+    //    public int Id { get; set; }
+
+    //    public int EmployeeId { get; set; }
+    //    public Employee? Employee { get; set; }
+
+    //    public int LeaveTypeId { get; set; }
+    //    public LeaveType? LeaveType { get; set; }
+
+    //    public DateOnly FromDate { get; set; }
+    //    public DateOnly ToDate { get; set; }
+    //    public bool IsHalfDay { get; set; }
+    //    public decimal TotalDays { get; set; }
+    //    public string Reason { get; set; } = "";
+
+    //    public LeaveStatus Status { get; set; } = LeaveStatus.Pending;
+    //    public DateTime AppliedOn { get; set; } = DateTime.UtcNow;
+
+    //    public int? ReviewedById { get; set; }
+    //    public Employee? ReviewedBy { get; set; }
+    //    public DateTime? ReviewedOn { get; set; }
+    //    public string? ReviewerRemarks { get; set; }
+    //}
     public class LeaveRequest
     {
-        public int Id { get; set; }
-
+        public int LeaveRequestId { get; set; }
         public int EmployeeId { get; set; }
-        public Employee? Employee { get; set; }
-
         public int LeaveTypeId { get; set; }
-        public LeaveType? LeaveType { get; set; }
-
         public DateOnly FromDate { get; set; }
         public DateOnly ToDate { get; set; }
         public bool IsHalfDay { get; set; }
         public decimal TotalDays { get; set; }
         public string Reason { get; set; } = "";
-
         public LeaveStatus Status { get; set; } = LeaveStatus.Pending;
-        public DateTime AppliedOn { get; set; } = DateTime.UtcNow;
-
-        public int? ReviewedById { get; set; }
-        public Employee? ReviewedBy { get; set; }
-        public DateTime? ReviewedOn { get; set; }
+        public DateTime AppliedAt { get; set; } = DateTime.UtcNow;
+        public int? ReviewedByEmployeeId { get; set; }
+        public DateTime? ReviewedAt { get; set; }
         public string? ReviewerRemarks { get; set; }
     }
-
     /// <summary>Table: dbo.LeavePolicies (single row). Plain text, rendered HTML-encoded.</summary>
     public class LeavePolicy
     {

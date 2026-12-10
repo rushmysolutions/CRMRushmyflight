@@ -3,6 +3,7 @@ using DocumentFormat.OpenXml.VariantTypes;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using MySqlConnector;
 using RushMyBookings.Crm.Data;
 using RushMyBookings.Crm.Entities;
 using RushMyBookings.Crm.Helpers;
@@ -182,19 +183,40 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         //    var term = filter.Name.Trim();
         //    query = query.Where(b => b.CardHolderName != null && b.CardHolderName.Contains(term));
         //}
+        //if (!string.IsNullOrWhiteSpace(filter.Name))
+        //{
+        //    var terms = filter.Name.Trim();
+
+        //    query = query.Where(b =>
+        //        (b.CardHolderName != null && b.CardHolderName.Contains(terms))
+        //        ||
+        //        db.Passengers.Any(p =>
+        //            p.BookingId == b.BookId &&
+        //            (
+        //                p.FirstName!.Contains(terms) ||
+        //                p.MiddleName!.Contains(terms) ||
+        //                p.LastName!.Contains(terms)
+        //            )
+        //        )
+        //    );
+        //}
+
         if (!string.IsNullOrWhiteSpace(filter.Name))
         {
-            var term = filter.Name.Trim();
+            var term = filter.Name.Trim().Replace(" ", "");
 
             query = query.Where(b =>
-                (b.CardHolderName != null && b.CardHolderName.Contains(term))
+                (
+                    b.CardHolderName != null &&
+                    b.CardHolderName.Replace(" ", "").Contains(term)
+                )
                 ||
                 db.Passengers.Any(p =>
                     p.BookingId == b.BookId &&
                     (
-                        p.FirstName!.Contains(term) ||
-                        p.MiddleName!.Contains(term) ||
-                        p.LastName!.Contains(term)
+                        ((p.FirstName ?? "") + (p.MiddleName ?? "") + (p.LastName ?? ""))
+                            .Replace(" ", "")
+                            .Contains(term)
                     )
                 )
             );
@@ -840,9 +862,130 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         return $"RMF{max + 1}";
     }
 
+    //public async Task<(int BookId, string ReferenceNo)> CreateBookingAsync(
+    //    CreateBookingViewModel model,
+    //    string userId)
+    //{
+    //    var passengers = model.Passengers
+    //        .Where(p => !string.IsNullOrWhiteSpace(p.FirstName) ||
+    //                    !string.IsNullOrWhiteSpace(p.LastName))
+    //        .ToList();
+
+    //    if (passengers.Count == 0)
+    //    {
+    //        passengers = [new PassengerFormModel()];
+    //    }
+
+    //    var referenceNo = string.IsNullOrWhiteSpace(model.ReferenceNo)
+    //        ? await GenerateNextReferenceNoAsync()
+    //        : model.ReferenceNo.Trim();
+
+    //    var createdDate = CrmTime.FormatBookingDate();
+    //    var cardDigits = model.CardNumber?.Replace("-", "").Replace(" ", "");
+    //    var lastFour = cardDigits?.Length >= 4 ? cardDigits[^4..] : null;
+
+    //    var (total, net) = BookingAmountCalculator.Calculate(model.TicketCost, model.McoAmount);
+    //    var mcoAmount = (double)BookingAmountCalculator.Parse(model.McoAmount);
+    //    var totalAmount = (double)total;
+    //    var netMco = (double)net;
+
+    //    var booking = new BookFlightDetail
+    //    {
+    //        ReferenceNo = referenceNo,
+    //        BookingType = model.BookingType ?? "1",
+    //        //FlightPnr = model.FlightPnr,
+    //        FlightInfo = NormalizeStoredFlightInfo(model.FlightPnr),
+    //        CustomerName = model.CardHolderName,
+    //        Email = model.Email,
+    //        Phone = model.BillingPhone,
+    //        InboundPhone = model.InboundPhone,
+    //        NoOfPeople = passengers.Count,
+    //        CreatedDate = createdDate,
+    //        PaymentMethod = model.CardType,
+    //        CardHolderName = model.CardHolderName,
+    //        CardNumber = CardCrypto.EncryptCardNumber(model.CardNumber),
+    //        LastFourCardDigits = lastFour,
+    //        ExpiryDate = model.ExpiryDate,
+    //        Cvv = CardCrypto.EncryptCvv(model.Cvv),
+    //        Address = model.BillingAddress,
+    //        Zip = model.ZipCode,
+    //        Pnr = model.AirlineConfirmation,
+    //        TicketStatus = model.TicketStatus,
+    //        Supplier = model.Supplier,
+    //        TicketCost = string.IsNullOrWhiteSpace(model.TicketCost) ? "0" : model.TicketCost,
+    //        Airline = model.AirlineName,
+    //        McoAmount = mcoAmount,
+    //        TotalAmount = totalAmount,
+    //        McoSupplier = model.McoSupplier,
+    //        McoStatus = model.McoStatus,
+    //        PartialRefund = model.PartialRefund,
+    //        NetMco = netMco,
+    //        Currency = string.IsNullOrWhiteSpace(model.Currency) ? "USD" : model.Currency,
+    //        SplitCharges = string.IsNullOrWhiteSpace(model.SplitCharges) ? "no" : model.SplitCharges,
+    //        PaymentUrl = model.PaymentUrl,
+    //        PaymentMode = string.IsNullOrWhiteSpace(model.PaymentMode) ? "manual" : model.PaymentMode,
+    //        CustomEmailSubject = model.CustomEmailSubject,
+    //        BookingLang = model.BookingLang,
+    //        CreatedBy = userId,
+    //        AssignedUser = userId,
+    //        TravelDate = model.TravelDate,
+    //        ReturnDate = model.ReturnDate,
+    //        TravelPhoneNumber = model.Tfn,
+    //        ClassType = model.ClassType,
+    //        QualityStatus = "0",
+    //        IsHide = 0
+    //    };
+
+    //    db.Bookings.Add(booking);
+    //    await db.SaveChangesAsync();
+
+    //    //foreach (var passenger in passengers)
+    //    //{
+    //    //    db.Passengers.Add(new PassengerList
+    //    //    {
+    //    //        BookingId = booking.BookId,
+    //    //        FirstName = passenger.FirstName,
+    //    //        MiddleName = passenger.MiddleName,
+    //    //        LastName = passenger.LastName,
+    //    //        Gender = passenger.Gender,
+    //    //        Dob = passenger.FormattedDob,
+    //    //        TicketNo = passenger.TicketNo
+    //    //    });
+    //    //}
+
+    //    //await db.SaveChangesAsync();
+
+    //    const string PaxSeparator = "~!";
+
+    //    string Join(Func<PassengerFormModel, string?> selector) =>
+    //        string.Join(PaxSeparator, passengers.Select(p => (selector(p) ?? string.Empty).Trim()));
+
+    //    db.Passengers.Add(new PassengerList
+    //    {
+    //        BookingId = booking.BookId,
+    //        FirstName = Join(p => p.FirstName),
+    //        MiddleName = Join(p => p.MiddleName),
+    //        LastName = Join(p => p.LastName),
+    //        Gender = Join(p => p.Gender),
+    //        Dob = Join(p => p.FormattedDob),
+    //        TicketNo = Join(p => p.TicketNo)
+    //    });
+
+    //    await db.SaveChangesAsync();
+
+    //    if (!string.IsNullOrWhiteSpace(model.Comment))
+    //    {
+    //        await AddBookingCommentAsync(booking.BookId, userId, model.Comment);
+    //    }
+
+    //    cache.Remove(DashboardStatsCacheKey);
+    //    return (booking.BookId, referenceNo);
+    //}
+
+
     public async Task<(int BookId, string ReferenceNo)> CreateBookingAsync(
-        CreateBookingViewModel model,
-        string userId)
+    CreateBookingViewModel model,
+    string userId)
     {
         var passengers = model.Passengers
             .Where(p => !string.IsNullOrWhiteSpace(p.FirstName) ||
@@ -854,9 +997,13 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             passengers = [new PassengerFormModel()];
         }
 
-        var referenceNo = string.IsNullOrWhiteSpace(model.ReferenceNo)
-            ? await GenerateNextReferenceNoAsync()
-            : model.ReferenceNo.Trim();
+        
+        var referenceNo = model.ReferenceNo?.Trim();
+        if (string.IsNullOrWhiteSpace(referenceNo) ||
+            await db.Bookings.AsNoTracking().AnyAsync(b => b.ReferenceNo == referenceNo))
+        {
+            referenceNo = await GenerateNextReferenceNoAsync();
+        }
 
         var createdDate = CrmTime.FormatBookingDate();
         var cardDigits = model.CardNumber?.Replace("-", "").Replace(" ", "");
@@ -914,8 +1061,27 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
             IsHide = 0
         };
 
-        db.Bookings.Add(booking);
-        await db.SaveChangesAsync();
+        const int maxAttempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            db.Bookings.Add(booking);
+            try
+            {
+                await db.SaveChangesAsync();
+                break;
+            }
+            catch (DbUpdateException ex)
+                when (attempt < maxAttempts
+                      && ex.InnerException is MySqlException { Number: 1062 } mysql
+                      && mysql.Message.Contains("ReferenceNo", StringComparison.OrdinalIgnoreCase))
+            {
+                // Kisi aur ne ye number le liya: entry hatao, naya number lo, dobara try karo
+                db.Entry(booking).State = EntityState.Detached;
+                booking.BookId = 0;
+                referenceNo = await GenerateNextReferenceNoAsync();
+                booking.ReferenceNo = referenceNo;
+            }
+        }
 
         //foreach (var passenger in passengers)
         //{
@@ -959,7 +1125,6 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
         cache.Remove(DashboardStatsCacheKey);
         return (booking.BookId, referenceNo);
     }
-
     public async Task<CreateBookingViewModel?> GetBookingForEditAsync(int bookId)
     {
         var booking = await db.Bookings.AsNoTracking()
@@ -2500,7 +2665,9 @@ public sealed class CrmDataService(CrmDbContext db, IMemoryCache cache) : ICrmDa
                 NetMco = Net(gross),
                 TotalCharged = gross
             };
-        }).ToList();
+        })
+ .OrderByDescending(a => a.GrossMco)
+ .ToList();
 
         var recent = await GetBookingsAsync(1, 10,
         new BookingSearchFilter { DateFrom = fromStr, DateTo = toStr },

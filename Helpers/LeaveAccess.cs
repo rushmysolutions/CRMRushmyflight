@@ -9,7 +9,7 @@ namespace RushMyBookings.Crm.Helpers
         private static readonly string[] TeamLeaderRoles = ["TeamLeader", "Team Leader", "TL"];
 
         /// <summary>Set to true if Admin should also be able to approve.</summary>
-        public const bool AdminCanApprove = false;
+        public const bool AdminCanApprove = true;
 
         private static string Role(ClaimsPrincipal u) =>
             AttendanceAccess.GetAttendanceRole(u)?.ToString()?.Trim() ?? "";

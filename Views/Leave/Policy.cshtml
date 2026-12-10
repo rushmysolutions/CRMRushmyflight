@@ -1,0 +1,36 @@
+﻿@* @model RushMyBookings.Crm.Attendance.LeavePolicyViewModel
+ *@
+
+
+<div class="lv">
+    <div class="lv-head">
+        <div>
+            <h2>@Model.Title</h2>
+            <p>Read this before applying for leave.</p>
+        </div>
+        <div class="lv-actions">
+            <a class="lv-btn" asp-action="Index">My leaves</a>
+            @if (Model.CanEdit)
+            {
+                <a class="lv-btn primary" asp-action="EditPolicy">Edit policy</a>
+            }
+        </div>
+    </div>
+
+    <partial name="_Flash" />
+
+    <div class="lv-panel">
+        @if (string.IsNullOrWhiteSpace(Model.Content))
+        {
+            <div class="lv-empty">The leave policy has not been published yet.@(Model.CanEdit ? " Use Edit policy to add it." : "")</div>
+        }
+        else
+        {
+            <div class="lv-policy">@Model.Content</div>
+            @if (Model.UpdatedOn is not null)
+            {
+                <div class="lv-policy-meta">Last updated @Model.UpdatedOn.ToLocalTime().ToString("dd MMM yyyy")</div>
+            }
+        }
+    </div>
+</div>

@@ -1,0 +1,98 @@
+﻿@model RushMyBookings.Crm.ViewModels.Attendance.ApplyLeaveViewModel
+
+<div class="lv">
+    <div class="lv-head">
+        <div>
+            <h2>Apply leave</h2>
+            <p>Your team leader or HR will review the request.</p>
+        </div>
+        <a class="lv-btn" asp-action="Index">Back to my leaves</a>
+    </div>
+
+    <div class="lv-form">
+        <form asp-action="Apply" method="post" class="lv-panel">
+            @if (!ViewData.ModelState.IsValid && ViewData.ModelState[""]?.Errors.Count > 0)
+            {
+                <div class="lv-alert bad" role="alert">@Html.ValidationSummary(true)</div>
+            }
+
+            <div class="lv-field">
+                <label asp-for="LeaveTypeId"></label>
+                <select asp-for="LeaveTypeId">
+                    <option value="">Select leave type</option>
+                    @foreach (var t in Model.Types)
+                    {
+                        <option value="@t.LeaveTypeId" selected="@(t.LeaveTypeId == Model.LeaveTypeId)">@t.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="LeaveTypeId" class="lv-err"></span>
+            </div>
+
+            <div class="lv-row2">
+                <div class="lv-field">
+                    <label asp-for="FromDate"></label>
+                    <input asp-for="FromDate" type="date" />
+                    <span asp-validation-for="FromDate" class="lv-err"></span>
+                </div>
+                <div class="lv-field">
+                    <label asp-for="ToDate"></label>
+                    <input asp-for="ToDate" type="date" />
+                    <span asp-validation-for="ToDate" class="lv-err"></span>
+                </div>
+            </div>
+
+            <div class="lv-field">
+                <label class="lv-check"><input asp-for="IsHalfDay" type="checkbox" /> Half day (single date only)</label>
+            </div>
+
+            <div class="lv-days" id="daysPreview" aria-live="polite">Working days: <strong>1</strong></div>
+
+            <div class="lv-field">
+                <label asp-for="Reason"></label>
+                <textarea asp-for="Reason" maxlength="500" placeholder="Briefly explain why you need leave"></textarea>
+                <span asp-validation-for="Reason" class="lv-err"></span>
+            </div>
+
+            <div class="lv-actions">
+                <button type="submit" class="lv-btn primary">Submit request</button>
+                <a class="lv-btn" asp-action="Index">Cancel</a>
+            </div>
+        </form>
+
+        <aside class="lv-panel lv-side">
+            <h4>Your balance (@Model.FromDate.Year)</h4>
+            <ul>
+                @foreach (var b in Model.Balances)
+                {
+                    <li><span>@b.Name</span><strong>@(b.Unlimited ? "No limit" : b.Remaining.ToString() + " left")</strong></li>
+                }
+            </ul>
+            <p style="margin:14px 0 0;font-size:.84rem"><a asp-action="Policy">Read the leave policy</a> before applying.</p>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" optional="true" />
+    <script>
+        (function () {
+            var from = document.getElementById('FromDate'), to = document.getElementById('ToDate'),
+                half = document.getElementById('IsHalfDay'), out = document.querySelector('#daysPreview strong');
+
+            function calc() {
+                if (!from.value || !to.value) return;
+                var a = new Date(from.value), b = new Date(to.value);
+                if (half.checked) { to.value = from.value; b = a; }
+                if (b < a) { out.textContent = '0'; return; }
+                var n = 0;
+                for (var d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
+                    var w = d.getDay(); if (w !== 0 && w !== 6) n++;   // Mon–Fri
+                }
+                out.textContent = (half.checked && n > 0) ? '0.5' : n;
+            }
+            from.addEventListener('change', function () { if (to.value < from.value) to.value = from.value; calc(); });
+            [to, half].forEach(function (el) { el.addEventListener('change', calc); });
+            calc();
+        })();
+    </script>
+}

@@ -1,0 +1,8 @@
+﻿@if (TempData["LeaveSuccess"] is string ok)
+{
+    <div class="lv-alert ok" role="status">@ok</div>
+}
+@if (TempData["LeaveError"] is string err)
+{
+    <div class="lv-alert bad" role="alert">@err</div>
+}

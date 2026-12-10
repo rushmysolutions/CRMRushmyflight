@@ -1,0 +1,28 @@
+﻿@model RushMyBookings.Crm.ViewModels.Attendance.LeavePolicyViewModel
+
+<div class="lv">
+    <div class="lv-head">
+        <div>
+            <h2>Edit leave policy</h2>
+            <p>Plain text. Line breaks are kept when employees read it.</p>
+        </div>
+        <a class="lv-btn" asp-action="Policy">Back to policy</a>
+    </div>
+
+    <form asp-action="EditPolicy" method="post" class="lv-panel" style="max-width:820px">
+        <div class="lv-field">
+            <label asp-for="Title"></label>
+            <input asp-for="Title" type="text" />
+            <span asp-validation-for="Title" class="lv-err"></span>
+        </div>
+        <div class="lv-field">
+            <label asp-for="Content">Policy text</label>
+            <textarea asp-for="Content" style="min-height:360px"></textarea>
+            <span asp-validation-for="Content" class="lv-err"></span>
+        </div>
+        <div class="lv-actions">
+            <button type="submit" class="lv-btn primary">Save policy</button>
+            <a class="lv-btn" asp-action="Policy">Cancel</a>
+        </div>
+    </form>
+</div>

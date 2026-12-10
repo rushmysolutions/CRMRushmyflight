@@ -19,7 +19,7 @@ namespace RushMyBookings.Crm.Data
             modelBuilder.Entity<LeaveRequest>(e =>
             {
                 e.ToTable("LeaveRequests");
-                e.HasKey(x => x.Id);
+                e.HasKey(x => x.LeaveRequestId);
                 e.Property(x => x.TotalDays).HasPrecision(4, 1);
                 e.Property(x => x.Reason).HasMaxLength(500);
                 e.Property(x => x.ReviewerRemarks).HasMaxLength(300);

@@ -59,7 +59,7 @@
                     @foreach (var r in Model.Requests)
                     {
                         <tr>
-                            <td>@r.LeaveType?.Name<span class="sub">Applied @r.AppliedOn.ToLocalTime().ToString("dd MMM yyyy")</span></td>
+                            <td>@r.LeaveTypeName<span class="sub">Applied @r.AppliedAt.ToLocalTime().ToString("dd MMM yyyy")</span></td>
                             <td>
                                 @r.FromDate.ToString("dd MMM yyyy")@(r.FromDate != r.ToDate ? " – " + r.ToDate.ToString("dd MMM yyyy") : "")
                                 @if (r.IsHalfDay)
@@ -71,9 +71,9 @@
                             <td class="lv-reason">@r.Reason</td>
                             <td>
                                 <span class="lv-badge @r.Status">@r.Status</span>
-                                @if (r.ReviewedBy is not null)
+                                @if (!string.IsNullOrEmpty(r.ReviewerName))
                                 {
-                                    <span class="sub">by @r.ReviewedBy.FullName, @r.ReviewedOn?.ToLocalTime().ToString("dd MMM")</span>
+                                    <span class="sub">by @r.ReviewerName, @r.ReviewedAt?.ToLocalTime().ToString("dd MMM")</span>
                                 }
                             </td>
                             <td class="lv-reason">@(r.ReviewerRemarks ?? "—")</td>
@@ -82,7 +82,8 @@
                                 {
                                     <form asp-action="Cancel" method="post" onsubmit="return confirm('Cancel this leave request?');">
                                         @Html.AntiForgeryToken()
-                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <input type="hidden" name="id" value="@r.EmployeeId" />
+                                        <input type="hidden" name="id" value="@r.LeaveRequestId" />
                                         <input type="hidden" name="year" value="@Model.Year" />
                                         <button class="lv-btn sm bad" type="submit">Cancel</button>
                                     </form>

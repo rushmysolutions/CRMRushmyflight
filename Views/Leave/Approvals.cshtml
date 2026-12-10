@@ -1,0 +1,139 @@
+﻿@using RushMyBookings.Crm.Entities.Attendance
+@model RushMyBookings.Crm.ViewModels.Attendance.LeaveApprovalsViewModel
+@{
+    string[] tabs = ["Pending", "Approved", "Rejected", "Cancelled", "All"];
+}
+
+<div class="lv">
+    <div class="lv-head">
+        <div>
+            <h2>Leave approvals</h2>
+            <p>@Model.ScopeLabel · @Model.Year</p>
+        </div>
+        <a class="lv-btn" asp-action="Policy">Leave policy</a>
+    </div>
+
+    <partial name="_Flash" />
+
+    <div class="lv-filters">
+        <div class="lv-tabs" role="tablist">
+            @foreach (var t in tabs)
+            {
+                <a class="lv-tab @(Model.Status == t ? "active" : "")"
+                   asp-action="Approvals" asp-route-status="@t" asp-route-year="@Model.Year" asp-route-q="@Model.Search">
+                    <text>@t</text>
+                    @if (t == "Pending" && Model.PendingCount > 0)
+                    {
+                        <span class="lv-count">@Model.PendingCount</span>
+                    }
+                </a>
+            }
+        </div>
+        <form method="get" class="lv-actions">
+            <input type="hidden" name="status" value="@Model.Status" />
+            <input type="text" name="q" value="@Model.Search" placeholder="Search name or code" class="lv-btn" style="font-weight:400" />
+            <select name="year" class="lv-btn" onchange="this.form.submit()">
+                @for (var y = DateTime.Today.Year; y >= DateTime.Today.Year - 2; y--)
+                {
+                    <option value="@y" selected="@(y == Model.Year)">@y</option>
+                }
+            </select>
+            <button class="lv-btn" type="submit">Search</button>
+        </form>
+    </div>
+
+    <div class="lv-card">
+        <div class="lv-scroll">
+            <table>
+                <thead>
+                    <tr><th>Employee</th><th>Type</th><th>Dates</th><th>Days</th><th>Reason</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Rows.Any())
+                    {
+                        <tr><td colspan="7" class="lv-empty">No @(Model.Status == "All" ? "" : Model.Status.ToLower() + " ")leave requests found.</td></tr>
+                    }
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr>
+                            <td>@r.EmployeeName<span class="sub">@r.EmpCode · @(r.TeamName ?? "No team")</span></td>
+                            <td>@r.LeaveTypeName</td>
+                            <td>
+                                @r.FromDate.ToString("dd MMM yyyy")@(r.FromDate != r.ToDate ? " – " + r.ToDate.ToString("dd MMM yyyy") : "")
+                                @if (r.IsHalfDay)
+                                {
+                                    <span class="sub">Half day</span>
+                                }
+                            </td>
+                            <td>@r.TotalDays</td>
+                            <td class="lv-reason">@r.Reason</td>
+                            <td>
+                                <span class="lv-badge @r.Status">@r.Status</span>
+                                @if (!string.IsNullOrEmpty(r.ReviewerName))
+                                {
+                                    <span class="sub">by @r.ReviewerName</span>
+                                    @if (!string.IsNullOrWhiteSpace(r.ReviewerRemarks))
+                                    {
+                                        <span class="sub">“@r.ReviewerRemarks”</span>
+                                    }
+                                }
+                            </td>
+                            <td>
+                                @if (Model.CanApprove && r.Status == RushMyBookings.Crm.Entities.Attendance.LeaveStatus.Pending && r.EmployeeId != Model.ViewerId)
+                                {
+                                    <div class="lv-actions">
+                                        <button type="button" class="lv-btn sm ok" data-review="1" data-id="@r.LeaveRequestId" data-name="@r.EmployeeName">Approve</button>
+                                        <button type="button" class="lv-btn sm bad" data-review="0" data-id="@r.LeaveRequestId" data-name="@r.EmployeeName">Reject</button>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<dialog class="lv lv-dialog" id="reviewDialog">
+    <form asp-action="Review" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" id="rvId" />
+        <input type="hidden" name="Approve" id="rvApprove" />
+        <input type="hidden" name="Status" value="@Model.Status" />
+        <h3 id="rvTitle"></h3>
+        <p id="rvSub"></p>
+        <div class="lv-field">
+            <label for="rvRemarks" id="rvLabel">Remarks</label>
+            <textarea name="Remarks" id="rvRemarks" maxlength="300"></textarea>
+        </div>
+        <div class="lv-actions">
+            <button type="button" class="lv-btn" id="rvCancel">Close</button>
+            <button type="submit" class="lv-btn primary" id="rvSubmit"></button>
+        </div>
+    </form>
+</dialog>
+
+@section Scripts {
+    <script>
+        (function() {
+            var dlg = document.getElementById('reviewDialog');
+            if (!dlg) return;
+            document.querySelectorAll('[data-review]').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var approve = btn.dataset.review === '1';
+                    document.getElementById('rvId').value = btn.dataset.id;
+                    document.getElementById('rvApprove').value = approve ? 'true' : 'false';
+                    document.getElementById('rvTitle').textContent = (approve ? 'Approve leave' : 'Reject leave');
+                    document.getElementById('rvSub').textContent = btn.dataset.name;
+                    document.getElementById('rvLabel').textContent = approve ? 'Remarks (optional)' : 'Reason for rejection (required)';
+                    document.getElementById('rvRemarks').required = !approve;
+                    document.getElementById('rvRemarks').value = '';
+                    document.getElementById('rvSubmit').textContent = approve ? 'Approve' : 'Reject';
+                    dlg.showModal();
+                });
+            });
+            document.getElementById('rvCancel').addEventListener('click', function() { dlg.close(); });
+        })();
+    </script>
+}

@@ -15,7 +15,8 @@ namespace RushMyBookings.Crm.ViewModels.Attendance
     {
         public int Year { get; set; }
         public IReadOnlyList<LeaveBalanceRow> Balances { get; set; } = [];
-        public IReadOnlyList<LeaveRequest> Requests { get; set; } = [];
+        //public IReadOnlyList<LeaveRequest> Requests { get; set; } = [];
+        public IReadOnlyList<LeaveRequestDetail> Requests { get; set; } = [];
     }
 
     public class ApplyLeaveViewModel

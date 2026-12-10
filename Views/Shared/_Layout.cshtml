@@ -14,6 +14,7 @@
           integrity="sha512-..."
           crossorigin="anonymous"
           referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="~/css/leave.css" asp-append-version="true" />
 </head>
 <body>
     @{
@@ -143,8 +144,23 @@
                                 <a class="nav-link @(activeNav == "attendance-close" ? "active" : "")"
                                    asp-controller="AttendanceReports" asp-action="CloseMonth">Close Month</a>
                             }
-                            <a class="nav-link @(activeNav == "attendance-reports" ? "active" : "")"
-                               asp-controller="AttendanceReports" asp-action="Monthly">Leave Management</a>
+                            
+                        </div>
+                    </details>
+                    <details class="nav-group" open>
+                        <summary class="nav-group-title">Leave Management</summary>
+                        <div class="nav-sub">
+                            <a class="nav-link @(activeNav == "leave-mine" ? "active" : "")"
+                               asp-controller="Leave" asp-action="Index">My Leaves</a>
+
+                            @if (LeaveAccess.CanOpenApprovals(User))
+                            {
+                                <a class="nav-link @(activeNav == "leave-approvals" ? "active" : "")"
+                                   asp-controller="Leave" asp-action="Approvals">Leave Approvals</a>
+                            }
+
+                            <a class="nav-link @(activeNav == "leave-policy" ? "active" : "")"
+                               asp-controller="Leave" asp-action="Policy">Leave Policy</a>
                         </div>
                     </details>
 
