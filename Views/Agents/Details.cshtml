@@ -35,7 +35,10 @@
 </header>
 
 <section class="form-section">
-    <header class="form-section-header">Login Details</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+        <span>Login Details</span>
+    </header>
     <div class="form-grid">
         @{
             Field("Username", a.Username);
@@ -56,7 +59,10 @@
 </section>
 
 <section class="form-section">
-    <header class="form-section-header">Personal Information</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-user"></i></span>
+        <span>Personal Information</span>
+    </header>
     <div class="form-grid">
         @{
             Field("First Name", a.FirstName);
@@ -80,7 +86,10 @@
 </section>
 
 <section class="form-section">
-    <header class="form-section-header">Phone Lines</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-phone-volume"></i></span>
+        <span>Phone Lines</span>
+    </header>
     <div class="form-grid">
         @{
             Field("Toll Free No", a.TollFreeNo);
@@ -95,7 +104,10 @@
 </section>
 
 <section class="form-section">
-    <header class="form-section-header">Address</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-location-dot"></i></span>
+        <span>Address</span>
+    </header>
     <div class="form-grid">
         @{
             Field("Address", a.Address);
@@ -116,7 +128,10 @@
 </section>
 
 <section class="form-section">
-    <header class="form-section-header">Allowed IPs</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-shield-halved"></i></span>
+        <span>Allowed IPs</span>
+    </header>
     <div class="p-3">
         @if (Model.AllowedIps.Count == 0)
         {

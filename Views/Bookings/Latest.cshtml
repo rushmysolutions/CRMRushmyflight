@@ -16,19 +16,22 @@
 </header>
 
 <section class="form-section" style="margin-top:16px;">
-    <header class="form-section-header">Latest Comments List (Last 48 hours comments)</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-comments"></i></span>
+        <span>Latest Comments List (Last 48 hours comments)</span>
+    </header>
 
-    <div style="padding:15px;">
+    <div style="padding:16px 0 0;">
         <div class="table-wrap table-responsive">
             <table class="table table-bordered table-striped table-hover">
                 <thead class="table-dark">
                     <tr>
                         <th width="5%">#</th>
-                        <th width="12%">Booking No.</th>
-                        <th width="12%">C-Name</th>
-                        <th width="37%">Latest Comments</th>
-                        <th width="12%">Booking Created By</th>
-                        <th width="12%">Comments Created By</th>
+                        <th width="10%">Booking No.</th>
+                        <th width="10%">C-Name</th>
+                        <th width="45%">Latest Comments</th>
+                        <th width="10%">Booking Created By</th>
+                        <th width="10%">Comments Created By</th>
                         <th width="10%">Created Date</th>
                     </tr>
                 </thead>
@@ -55,6 +58,6 @@
                 </tbody>
             </table>
         </div>
-        <div style="margin-top:12px;">Showing @Model.Count of @Model.Count.</div>
+        <div class="pagination-common-wrap">Showing @Model.Count of @Model.Count.</div>
     </div>
 </section>

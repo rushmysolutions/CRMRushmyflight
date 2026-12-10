@@ -27,7 +27,10 @@
     <input type="hidden" asp-for="UserId" />
 
     <section class="form-section">
-        <header class="form-section-header">Personal Information</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-user"></i></span>
+            <span>Personal Information</span>
+        </header>
         <div class="form-grid">
             <div class="form-field">
                 <label asp-for="FirstName">First Name <span class="text-danger">*</span></label>
@@ -65,7 +68,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Phone Lines</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-phone-volume"></i></span>
+            <span>Phone Lines</span>
+        </header>
         <div class="form-grid">
             <div class="form-field">
                 <label asp-for="TollFreeNo">Toll Free No</label>
@@ -83,7 +89,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Address</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-location-dot"></i></span>
+            <span>Address</span>
+        </header>
         <div class="form-grid">
             <div class="form-field span-2">
                 <label asp-for="Address">Address</label>
@@ -110,7 +119,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Login Details</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-right-to-bracket"></i></span>
+            <span>Login Details</span>
+        </header>
         <div class="form-grid">
             <div class="form-field">
                 <label asp-for="UserType">Type <span class="text-danger">*</span></label>

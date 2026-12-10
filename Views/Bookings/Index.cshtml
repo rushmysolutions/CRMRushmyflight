@@ -68,7 +68,10 @@
 </header>
 
 <section class="form-section booking-list-card">
-    <header class="form-section-header">Booking List</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid fa-list-check"></i></span>
+        <span>Booking List</span>
+    </header>
 
     <form class="booking-search" method="get" asp-action="Index">
         <p class="search-label">Search By*</p>
@@ -181,7 +184,7 @@
                         }
                         
 
-                        <td>@(b.CreatedDate ?? "-")</td>
+                        <td class="cell-date">@(b.CreatedDate ?? "-")</td>
                         @if (restricted)
                         {
                                                      <td>@(b.AssignedUserName ?? "-")</td>
@@ -234,15 +237,15 @@
 
                         <td class="action-icons">
                             <div class="flex-items-wrap">
-                                <a class="icon-btn view" asp-action="Details" asp-route-id="@b.BookId" title="View">👁</a>
-                                <a class="icon-btn edit" asp-action="Edit" asp-route-id="@b.BookId" title="Edit">✎</a>
+                                <a class="icon-btn view" asp-action="Details" asp-route-id="@b.BookId" title="View"><i class="fa-solid fa-eye"></i></a>
+                                <a class="icon-btn edit" asp-action="Edit" asp-route-id="@b.BookId" title="Edit"><i class="fa-solid fa-pen"></i></a>
                                 <div class="attach-count-wrap">
                                     <button type="button"
                                             class="icon-btn upload"
                                             title="Upload"
                                             data-book-id="@b.BookId"
                                             data-book-ref="@(b.ReferenceNo ?? b.BookId.ToString())">
-                                        ☁↑
+                                        <i class="fa-solid fa-upload"></i>
                                     </button>
                                     @if (b.AttachmentCount > 0)
                                     {
@@ -253,17 +256,17 @@
                                     asp-action="Comments"
                                     asp-route-id="@b.BookId"
                                     asp-route-page="@Model.Page"
-                                    title="Comments">💬</a>
+                                   title="Comments"><i class="fa-regular fa-comment"></i></a>
                             </div>
                             <div class="flex-items-wrap">
                                 <a class="icon-btn email"
                                     asp-action="Email"
                                     asp-route-id="@b.BookId"
-                                    title="Send Email">✉</a>
+                                   title="Send Email"><i class="fa-regular fa-envelope"></i></a>
                                 <a class="icon-btn eticket"
                                     asp-action="ETicket"
                                     asp-route-id="@b.BookId"
-                                    title="E-Ticket">🎫</a>
+                                   title="E-Ticket"><i class="fa-solid fa-ticket"></i></a>
 
                                
                                 @* New: Clone (POST, because it creates a new booking) *@
@@ -278,7 +281,7 @@
                                         class="inline-action"
                                         onsubmit="return confirm('Clone booking @(b.ReferenceNo ?? b.BookId.ToString())?');">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="icon-btn clone" title="Clone">⧉</button>
+                                    <button type="submit" class="icon-btn clone" title="Clone"><i class="fa-regular fa-clone"></i></button>
                                 </form>
 
                                 @* New: Delete (POST + confirm, never a plain link) *@
@@ -286,7 +289,7 @@
                                         onsubmit="return confirm('Delete booking @(b.ReferenceNo ?? b.BookId.ToString())? This cannot be undone.');">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="page" value="@Model.Page" />
-                                    <button type="submit" class="icon-btn delete" title="Delete">🗑</button>
+                                    <button type="submit" class="icon-btn delete" title="Delete"><i class="fa-solid fa-trash"></i></button>
                                 </form>
                             </div>
                         </td>

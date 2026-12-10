@@ -3,6 +3,7 @@
 @{
     var isEdit = Model.TfnId > 0;
     var title = isEdit ? "Edit TFN" : "Add TFN";
+    var icon = isEdit ? "fa-pen" : "fa-plus";
 }
 
 <nav class="breadcrumb">
@@ -16,9 +17,12 @@
 <header class="page-header"><h2>TFN</h2></header>
 
 <section class="form-section">
-    <header class="form-section-header">@title</header>
+    <header class="form-section-header">
+        <span class="wrap-icon"><i class="fa-solid @icon"></i></span>
+        <span>@title</span>
+    </header>
 
-    <div class="p-3" style="padding: 16px 16px 0;">
+    <div class="p-3" style="padding: 16px 0 0;">
         <form asp-action="TfnForm" method="post">
             <input type="hidden" asp-for="TfnId" />
             <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>

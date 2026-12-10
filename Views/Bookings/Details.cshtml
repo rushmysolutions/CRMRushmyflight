@@ -84,7 +84,10 @@
 
 <div class="booking-form view-booking">
     <section class="form-section">
-        <header class="form-section-header">Booking Type</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-list-check"></i></span>
+            <span>Booking Type</span>
+        </header>
         <div class="form-grid">
             <div class="view-field">
                 <label>Booking Type</label>
@@ -106,7 +109,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Flight Information</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-plane"></i></span>
+            <span>Flight Information</span>
+        </header>
         <div class="view-field">
             <label>PNR</label>
             @if (string.IsNullOrWhiteSpace(Model.FlightPnr))
@@ -150,7 +156,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Passenger Information</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-users"></i></span>
+            <span>Passenger Information</span>
+        </header>
         @if (Model.Passengers.Count == 0)
         {
             <p class="section-empty">No passengers recorded.</p>
@@ -192,7 +201,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Billing Information</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-file-invoice-dollar"></i></span>
+            <span>Billing Information</span>
+        </header>
         <div class="form-grid">
             <div class="view-field">
                 <label>Card Holder Name</label>
@@ -268,7 +280,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Ticketing Information</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-ticket"></i></span>
+            <span>Ticketing Information</span>
+        </header>
         <div class="form-grid">
             <div class="view-field">
                 <label>Airline Confirmation</label>
@@ -298,7 +313,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Accounting Information</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-calculator"></i></span>
+            <span>Accounting Information</span>
+        </header>
         <div class="form-grid">
             <div class="view-field">
                 <label>MCO</label>
@@ -340,7 +358,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Payment URL</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-link"></i></span>
+            <span>Payment URL</span>
+        </header>
         <div class="form-grid">
             <div class="view-field span-2">
                 <label>Payment URL</label>
@@ -354,7 +375,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Customer Submitted Information</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-clipboard-list"></i></span>
+            <span>Customer Submitted Information</span>
+        </header>
         <div class="form-grid">
             <div class="view-field">
                 <label>Is it verified?</label>
@@ -380,7 +404,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Follow-Up Agent Details</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-user-clock"></i></span>
+            <span>Follow-Up Agent Details</span>
+        </header>
         <div class="form-grid">
             <div class="view-field">
                 <label>Agent Name</label>
@@ -394,7 +421,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Reservation Created Agent Details</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-user-plus"></i></span>
+            <span>Reservation Created Agent Details</span>
+        </header>
         <div class="form-grid">
             <div class="view-field">
                 <label>Agent Name</label>
@@ -412,7 +442,10 @@
     </section>
 
     <section class="form-section">
-        <header class="form-section-header">Upload Images / Documents</header>
+        <header class="form-section-header">
+            <span class="wrap-icon"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+            <span>Upload Images / Documents</span>
+        </header>
         <div class="section-body">
             @if (Model.Attachments.Count == 0)
             {

@@ -224,20 +224,22 @@
                 @if (mark.HasOptedOut)
                 {
                     <p class="opt-state opted-out">Done for today</p>
-                    <p>Status: <span class="badge @StatusBadgeClass(mark.Status)">@StatusLabel(mark.Status)</span></p>
+                    <p><small>Status:</small> <span class="badge @StatusBadgeClass(mark.Status)">@StatusLabel(mark.Status)</span></p>
                     <button type="button" class="btn opt-btn opt-btn-done" disabled>Opted out</button>
                 }
                 else if (mark.HasOptedIn)
                 {
-                    <p class="opt-state opted-in">You are opted in</p>
-                    <p>Status: <span class="badge @StatusBadgeClass(mark.Status)">@StatusLabel(mark.Status)</span></p>
+                    <div class="status-outer">
+                        <p class="opt-state opted-in">You are opted in</p>
+                        <p><small>Status:</small> <span class="badge @StatusBadgeClass(mark.Status)">@StatusLabel(mark.Status)</span></p>
+                    </div>
                     @if (ViewBag.IsFlexibleTiming is true)
                     {
-                        <p class="muted">Click Opt-out when you finish. If you forget, use Opt-out on that day from the calendar.</p>
+                        <p class="muted text-sm">Click Opt-out when you finish. If you forget, use Opt-out on that day from the calendar.</p>
                     }
                     else
                     {
-                        <p class="muted">Click Opt-out when you finish. If you forget, the day becomes Half Day.</p>
+                        <p class="muted text-sm">Click Opt-out when you finish. If you forget, the day becomes Half Day.</p>
                     }
                     <form asp-action="ToggleOptInOut" method="post">
                         @Html.AntiForgeryToken()
